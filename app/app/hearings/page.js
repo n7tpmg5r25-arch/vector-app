@@ -37,11 +37,14 @@ export default function HearingsPage() {
 
   useEffect(() => {
     if (viewerLoading) return
+    let cancelled = false
     async function load() {
+      setLoading(true)
       // PORTAL-2: anon viewers read watched-state from the device-local
       // backend when the public layer is on (watchlistStore(null) → local).
       if (user || capabilities.canSave) {
         const { data: wl } = await watchlistStore(user).ids()
+        if (cancelled) return
         setWatchedIds(new Set((wl || []).map(w => w.bill_id)))
       }
 
@@ -52,9 +55,11 @@ export default function HearingsPage() {
           bill_id,
           bills(bill_id, bill_number, title, final_score, chamber, committee_name, stage)
         `)
+        .eq('session', SESSION)
         .order('hearing_date', { ascending: true })
         .limit(100)
 
+      if (cancelled) return
       setHearings((hearingRows || []).filter(h => h.bills))
 
       const { data: billRows } = await supabase
@@ -66,11 +71,13 @@ export default function HearingsPage() {
         .order('final_score', { ascending: false })
         .limit(200)
 
+      if (cancelled) return
       setBillHearings(billRows || [])
       setLoading(false)
     }
     load()
-  }, [user?.id, viewerLoading])
+    return () => { cancelled = true }
+  }, [SESSION, user?.id, viewerLoading])
 
   const filteredBillHearings = billHearings.filter(b => {
     if (chamber !== 'All' && b.chamber !== chamber) return false
