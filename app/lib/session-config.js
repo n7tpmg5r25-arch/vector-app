@@ -4,22 +4,12 @@
  * Update this file when a new biennium begins.
  */
 
+import BIENNIUMS from './session-calendar.json'
+
 // -- Biennium definitions --------------------------------
 // Each entry: { session, start, end, prefilingOpens }
-const BIENNIUMS = [
-  {
-    session: '2025-2026',
-    start:   '2025-01-13',
-    end:     '2026-03-12',   // Sine die March 12 2026
-    prefilingOpens: null,    // Already passed
-  },
-  {
-    session: '2027-2028',
-    start:   '2027-01-11',   // 2nd Monday of Jan 2027 per WA Const. Art II §12
-    end:     '2028-03-10',   // Estimated -- 2028 short session sine die, Day 60 from Jan 10
-    prefilingOpens: '2026-12-01',
-  },
-]
+// Stored in session-calendar.json so Node sync jobs use these same dates.
+// Future annual cutoff dates retain their existing estimates until confirmed.
 
 // Historical biennia with bill data in the warehouse (pre-BIENNIUMS
 // sessions -- kept in a separate array because they're read-only and

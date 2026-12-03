@@ -23,12 +23,12 @@ require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
 const fetch = require('node-fetch');
 const xml2js = require('xml2js');
+const { resolveSyncSession } = require('./sync-session.cjs');
 
 const WA_BASE = process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov';
-const BIENNIUM = process.env.CURRENT_BIENNIUM || '2025-26';
-const YEAR = process.env.CURRENT_YEAR || '2026';
-const SESSION = `${parseInt(YEAR) - 1}-${YEAR}`;
+const { session: SESSION } = resolveSyncSession();
 const FORWARD_DAYS = parseInt(process.env.MEETING_FORWARD_DAYS || '14', 10);
+const BILL_PAGE_SIZE = 1000;
 
 // --- Helpers ----------------------------------------------------------------
 
@@ -48,6 +48,13 @@ async function fetchXML(service, endpoint, params) {
 const asArray = x => (x === null || x === undefined) ? [] : (Array.isArray(x) ? x : [x]);
 const ymd = d => d.toISOString().split('T')[0];
 
+function readCollection(data, root, item) {
+  if (!data || !Object.prototype.hasOwnProperty.call(data, root)) {
+    throw new Error(`WA API response missing ${root}`);
+  }
+  return asArray(data[root]?.[item]);
+}
+
 // Parse WSL's "2026-04-21T10:00:00" timestamp as-is, no timezone conversion.
 // WSL times are Pacific local; Node's Date would convert to UTC. We split the
 // string directly to preserve the committee's posted local time.
@@ -64,19 +71,16 @@ async function fetchMeetingsForAgency(agency, beginDate, endDate) {
   const data = await fetchXML('CommitteeMeetingService.asmx', 'GetCommitteeMeetings', {
     agency, beginDate, endDate,
   });
-  return asArray(data?.ArrayOfCommitteeMeeting?.CommitteeMeeting);
+  return readCollection(data, 'ArrayOfCommitteeMeeting', 'CommitteeMeeting');
 }
 
 async function fetchMeetingItems(agendaId) {
-  try {
-    const data = await fetchXML('CommitteeMeetingService.asmx', 'GetCommitteeMeetingItems', {
-      agendaId,
-    });
-    return asArray(data?.ArrayOfCommitteeMeetingItem?.CommitteeMeetingItem);
-  } catch (e) {
-    console.warn(`  [agenda fetch failed for ${agendaId}]:`, e.message);
-    return [];
-  }
+  const data = await fetchXML('CommitteeMeetingService.asmx', 'GetCommitteeMeetingItems', {
+    agendaId,
+  });
+  // A failed fetch must reject, not masquerade as an intentionally empty
+  // agenda: the caller replaces stored items only after this succeeds.
+  return readCollection(data, 'ArrayOfCommitteeMeetingItem', 'CommitteeMeetingItem');
 }
 
 // --- Parse -------------------------------------------------------------------
@@ -171,32 +175,37 @@ async function ensureCommittee(supabase, cmap, name, chamber) {
     .select('id')
     .single();
   if (error || !data) {
-    console.warn(`  [committee ensure failed for ${key}]:`, error?.message);
-    return null;
+    throw new Error(`Committee ensure failed for ${key}: ${error?.message || 'no row returned'}`);
   }
   cmap.set(key, data.id);
   return data.id;
 }
 
-async function upsertMeetings(supabase, meetings) {
+async function upsertMeetings(supabase, meetings, fetchItems = fetchMeetingItems) {
   // Committee lookup
-  const { data: committees } = await supabase
+  const { data: committees, error: committeesError } = await supabase
     .from('committees')
     .select('id, name, chamber');
+  if (committeesError) throw new Error(`Committee lookup failed: ${committeesError.message}`);
   const cmap = new Map();
   (committees || []).forEach(c => cmap.set(`${c.name}|${c.chamber}`, c.id));
 
-  // Bill lookup (current session)
-  const { data: bills } = await supabase
-    .from('bills')
-    .select('bill_id, bill_number, chamber')
-    .eq('session', SESSION);
+  // Page through the entire session; PostgREST caps a plain select at 1,000
+  // rows, which previously left the remainder of the bills unlinked.
   const billMap = new Map();
-  (bills || []).forEach(b => {
-    billMap.set(`${b.bill_number}|${b.chamber}`, b.bill_id);
-    // Also index without chamber for joint meetings
-    billMap.set(`${b.bill_number}|*`, b.bill_id);
-  });
+  for (let offset = 0; ; offset += BILL_PAGE_SIZE) {
+    const { data: bills, error } = await supabase
+      .from('bills')
+      .select('bill_id, bill_number, chamber')
+      .eq('session', SESSION)
+      .order('bill_id', { ascending: true })
+      .range(offset, offset + BILL_PAGE_SIZE - 1);
+    if (error) throw new Error(`Meeting bill lookup failed: ${error.message}`);
+    for (const b of bills || []) {
+      billMap.set(`${b.bill_number}|${b.chamber}`, b.bill_id);
+    }
+    if ((bills || []).length < BILL_PAGE_SIZE) break;
+  }
 
   let insertedMeetings = 0;
   let insertedAgenda = 0;
@@ -204,6 +213,11 @@ async function upsertMeetings(supabase, meetings) {
 
   let newCommittees = 0;
   for (const m of meetings) {
+    // Fetch and parse first. If the upstream request fails, preserve both
+    // the previous agenda and its last successful meeting sync timestamp.
+    const rawItems = await fetchItems(m.agenda_id);
+    const parsed = rawItems.map((item, idx) => parseAgendaItem(item, idx));
+
     let committeeId = cmap.get(`${m.committee_name}|${m.chamber}`) || null;
     if (!committeeId) {
       committeeId = await ensureCommittee(supabase, cmap, m.committee_name, m.chamber);
@@ -233,18 +247,14 @@ async function upsertMeetings(supabase, meetings) {
       .single();
 
     if (mErr || !row) {
-      console.warn('  [meeting upsert failed]', m.wsl_meeting_id, mErr?.message);
-      continue;
+      throw new Error(`Meeting upsert failed for ${m.wsl_meeting_id}: ${mErr?.message || 'no row returned'}`);
     }
     insertedMeetings++;
     await onMeetingUpsert(row.id, m);
 
-    // Fetch agenda items (second API call per meeting)
-    const rawItems = await fetchMeetingItems(m.agenda_id);
-    const parsed = rawItems.map((item, idx) => parseAgendaItem(item, idx));
-
     // Replace existing agenda items for this meeting (idempotent)
-    await supabase.from('meeting_agenda_items').delete().eq('meeting_id', row.id);
+    const { error: deleteError } = await supabase.from('meeting_agenda_items').delete().eq('meeting_id', row.id);
+    if (deleteError) throw new Error(`Agenda replacement failed for ${m.wsl_meeting_id}: ${deleteError.message}`);
 
     if (parsed.length) {
       const rows = parsed.map(a => {
@@ -253,7 +263,6 @@ async function upsertMeetings(supabase, meetings) {
              billMap.get(`${a.bill_number}|House`) ||
              billMap.get(`${a.bill_number}|Senate`) || null)
           : null;
-        if (billId) upsertedBillIds.add(billId);
         return {
           meeting_id: row.id,
           bill_id: billId,
@@ -264,16 +273,19 @@ async function upsertMeetings(supabase, meetings) {
         };
       });
       const { error: aErr } = await supabase.from('meeting_agenda_items').insert(rows);
-      if (!aErr) insertedAgenda += rows.length;
-      else console.warn('  [agenda insert failed]', aErr.message);
-      for (const r of rows) await onAgendaItemUpsert(r);
+      if (aErr) throw new Error(`Agenda insert failed for ${m.wsl_meeting_id}: ${aErr.message}`);
+      insertedAgenda += rows.length;
+      for (const r of rows) {
+        if (r.bill_id) upsertedBillIds.add(r.bill_id);
+        await onAgendaItemUpsert(r);
+      }
     }
   }
 
   // Dual-write legacy bills.has_public_hearing / hearing_date
   const today = ymd(new Date());
   for (const billId of upsertedBillIds) {
-    const { data: next } = await supabase
+    const { data: next, error: nextError } = await supabase
       .from('meeting_agenda_items')
       .select('committee_meetings!inner(meeting_date)')
       .eq('bill_id', billId)
@@ -281,11 +293,16 @@ async function upsertMeetings(supabase, meetings) {
       .order('committee_meetings(meeting_date)', { ascending: true })
       .limit(1)
       .maybeSingle();
+    if (nextError) throw new Error(`Next hearing lookup failed for ${billId}: ${nextError.message}`);
     const nextDate = next?.committee_meetings?.meeting_date || null;
-    await supabase
+    // No upcoming date is not evidence of a hearing today. Leave the
+    // historical bill date in place when there is no future agenda item.
+    if (!nextDate) continue;
+    const { error: billError } = await supabase
       .from('bills')
-      .update({ has_public_hearing: true, hearing_date: nextDate ? new Date(nextDate).toISOString() : new Date().toISOString() })
+      .update({ has_public_hearing: true, hearing_date: new Date(nextDate).toISOString() })
       .eq('bill_id', billId);
+    if (billError) throw new Error(`Hearing date update failed for ${billId}: ${billError.message}`);
   }
 
   return { insertedMeetings, insertedAgenda, linkedBills: upsertedBillIds.size, newCommittees };
@@ -298,7 +315,7 @@ async function onAgendaItemUpsert(/* agendaItem */) {}
 
 // --- Main --------------------------------------------------------------------
 
-async function syncCommitteeMeetings(supabaseClient) {
+async function syncCommitteeMeetings(supabaseClient, options = {}) {
   const supabase = supabaseClient ||
     createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
@@ -311,9 +328,10 @@ async function syncCommitteeMeetings(supabaseClient) {
 
   const seen = new Set();
   const allMeetings = [];
+  const fetchMeetings = options.fetchMeetings || fetchMeetingsForAgency;
   for (const agency of ['House', 'Senate']) {
     try {
-      const raw = await fetchMeetingsForAgency(agency, beginDate, endDate);
+      const raw = await fetchMeetings(agency, beginDate, endDate);
       console.log(`  ${agency}: ${raw.length} scheduled meetings`);
       for (const m of raw) {
         const parsed = parseMeeting(m);
@@ -323,7 +341,7 @@ async function syncCommitteeMeetings(supabaseClient) {
         allMeetings.push(parsed);
       }
     } catch (e) {
-      console.error(`  ${agency} fetch failed:`, e.message);
+      throw new Error(`${agency} meetings fetch failed: ${e.message}`);
     }
   }
 
@@ -332,7 +350,7 @@ async function syncCommitteeMeetings(supabaseClient) {
     return { insertedMeetings: 0, insertedAgenda: 0, linkedBills: 0 };
   }
 
-  const result = await upsertMeetings(supabase, allMeetings);
+  const result = await upsertMeetings(supabase, allMeetings, options.fetchItems);
   console.log(
     `  ✓ Upserted ${result.insertedMeetings} meetings, ` +
     `${result.insertedAgenda} agenda items, ${result.linkedBills} bills linked` +
@@ -341,7 +359,7 @@ async function syncCommitteeMeetings(supabaseClient) {
   return result;
 }
 
-module.exports = { syncCommitteeMeetings, parseMeeting, parseAgendaItem };
+module.exports = { syncCommitteeMeetings, upsertMeetings, parseMeeting, parseAgendaItem };
 
 if (require.main === module) {
   syncCommitteeMeetings()

@@ -46,9 +46,8 @@ const xml2js = require('xml2js');
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const BIENNIUM = process.env.CURRENT_BIENNIUM || '2025-26';   // WA API short form
-const YEAR     = process.env.CURRENT_YEAR     || '2026';
-const SESSION  = `${parseInt(YEAR, 10) - 1}-${YEAR}`;         // '2025-2026' — DB form
+const { resolveSyncSession } = require('./sync-session.cjs');
+const { biennium: BIENNIUM, session: SESSION } = resolveSyncSession();
 
 const WA_BASE  = process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov';
 
