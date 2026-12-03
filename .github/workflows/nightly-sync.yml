@@ -12,9 +12,17 @@ name: Nightly Sync
 
 on:
   schedule:
-    # Midnight Pacific Time = 8 AM UTC (PDT) / 7 AM UTC (PST)
+    # 08:00 UTC = midnight PST / 1 AM PDT
     - cron: '0 8 * * *'
   workflow_dispatch:  # Allow manual trigger from Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legislative-sync
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   sync:
@@ -32,6 +40,12 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Resolve shared session calendar
+        run: node scripts/pipeline-context.cjs --nightly
+
+      - name: Verify sync regression tests
+        run: npm test
+
       - name: Install root dependencies
         run: npm ci
 
@@ -43,15 +57,14 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          CURRENT_BIENNIUM: '2025-26'
-          CURRENT_YEAR: '2026'
           WA_API_BASE: 'https://wslwebservices.leg.wa.gov'
-          SESSION_START: '2025-01-13'
-          COMMITTEE_CUTOFF: '2025-02-21'
-          FLOOR_CUTOFF: '2025-03-07'
-          OPPOSITE_CUTOFF: '2025-03-21'
-          SINE_DIE: '2026-03-12'
         run: node app/lib/sync-v2.js
+
+      - name: Verify synced data quality
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node app/lib/assert-sync-quality.js
 
       # T169: alert detection + delivery, year-round on the nightly sync.
       # midday-sync.yml already runs this, but only during active session; the
@@ -91,8 +104,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          CURRENT_BIENNIUM: '2025-26'
-          CURRENT_YEAR: '2026'
           WA_API_BASE: 'https://wslwebservices.leg.wa.gov'
           RADAR_TEXT_MAX: '300'
         run: node app/lib/sync-bill-text.js
@@ -157,8 +168,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          CURRENT_BIENNIUM: '2025-26'
-          CURRENT_YEAR: '2026'
           WA_API_BASE: 'https://wslwebservices.leg.wa.gov'
         run: |
           DAY=$(date +%u)
