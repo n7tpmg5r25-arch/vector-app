@@ -21,6 +21,7 @@
  */
 
 const { createClient } = require('@supabase/supabase-js')
+const { resolveSyncSession } = require('../lib/sync-session.cjs')
 
 require('dotenv').config({ path: require('path').join(__dirname, '../.env.local') })
 
@@ -36,7 +37,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/enrich-legislator-bios`
 
-const SESSION   = '2025-2026'
+const SESSION   = resolveSyncSession().session
 const STALE_DAYS = 30           // Re-scrape bios older than this
 const DELAY_MS  = 1200          // Polite delay between HTTP requests
 const MIN_CHARS = 200           // Too short = probably a 404/redirect page
