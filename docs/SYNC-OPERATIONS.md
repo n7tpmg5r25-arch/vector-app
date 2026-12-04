@@ -21,6 +21,13 @@ The December 1 prefiling rollover exposed separate configuration defects:
   date during December prefiling.
 - Some upstream and database failures logged errors but exited successfully.
 
+Read-only database verification on December 4 confirmed that the last actual
+Legislature import was November 12 at 22:22 UTC. Later `sync_log` entries came
+from the `daily-snapshot` safety net, which copies existing scores and makes no
+Legislature API requests. Both health checks now filter `notes` by `sync-v2%`;
+normal imports, empty prefiling checks, and aborted imports all use that prefix.
+A recent snapshot or rescore must not make a stopped importer appear healthy.
+
 Bio Sync had separate startup and rollover defects: its workflow installed only
 `app/` dependencies although the script requires the root `dotenv` dependency,
 omitted the required `FUNCTION_SECRET`, and selected `2025-2026` directly. It now
@@ -59,9 +66,9 @@ fails explicitly when the shared calendar expires.
 3. In the repository's Actions tab, enable Nightly Sync, Frequent Pipeline,
    Pipeline Watchdog, and Bio Sync if disabled. Existing secrets remain in
    GitHub; no key rotation is required for this incident.
-4. Run Frequent Pipeline manually with `force=true`, then inspect both the
-   sync and data-quality steps. The normal pipeline can deliver existing
-   configured alerts after those checks succeed.
+4. Run Frequent Pipeline manually with `force=true` and `sync_only=true`, then
+   inspect both the sync and data-quality steps. The data-only option skips
+   alert detection and delivery; scheduled runs keep their normal behavior.
 5. Run Pipeline Watchdog and confirm it passes for the current session. Verify
    the app's current-session bill list against the Legislature's source.
 
@@ -71,6 +78,25 @@ An error, a wrong-session sync, or an unexpectedly empty active session must
 fail the checks. Review `sync_log.errors` and the failed Actions step rather
 than using `bills_updated=0` alone as an outage signal: unchanged bills are
 intentionally skipped during interim.
+
+## Recovery verification — December 4, 2026
+
+[PR #322](https://github.com/n7tpmg5r25-arch/vector-app/pull/322) is merged,
+the follow-up snapshot-filter fix is on `main`, and all four sync and watchdog
+workflows are active. Vercel's production deployment passed.
+
+- [Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47375983081)
+  passed with `force=true` and `sync_only=true`. It selected `2027-2028`,
+  successfully queried the official prefiling feed (zero bill versions), and
+  upserted 37 committee meetings and 117 agenda items. The data-quality check
+  passed. Alert detection and delivery were skipped for this verification.
+- [Pipeline Watchdog](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47376500025)
+  passed after that import, using the corrected importer-only freshness query.
+- [Bio Sync](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47376160515)
+  passed. GitHub could not serve the enrichment step's log during review, so
+  this result alone does not verify an authenticated enrichment request.
+- All 53 regression tests and the production Next.js build passed. Workflow
+  YAML and embedded shell commands were checked. Bill scoring is unchanged.
 
 ## Monitoring limitation
 
