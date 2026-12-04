@@ -20,11 +20,13 @@ async function checkPipelineFreshness({ env = process.env, now = new Date(), fet
     return response;
   };
   const response = await read('sync_log', {
-    select: 'session,ran_at,bills_fetched,errors', session: `eq.${session}`, order: 'ran_at.desc', limit: '1',
+    select: 'session,ran_at,bills_fetched,errors,notes', session: `eq.${session}`,
+    notes: 'like.sync-v2%', order: 'ran_at.desc', limit: '1',
   });
   const rows = await response.json();
-  if (!Array.isArray(rows) || rows.length === 0 || rows[0].session !== session) {
-    throw new Error(`No sync_log entry found for current session ${session}`);
+  // Daily database snapshots can be recent while the WA importer is offline.
+  if (!Array.isArray(rows) || rows.length === 0 || rows[0].session !== session || !rows[0].notes?.startsWith('sync-v2')) {
+    throw new Error(`No sync_log entry from the importer found for current session ${session}`);
   }
   const latest = rows[0];
   const ageHours = (now.getTime() - Date.parse(latest.ran_at)) / 36e5;
