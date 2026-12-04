@@ -1493,7 +1493,7 @@ async function runSync() {
     await writeSyncLog({
       session: SESSION, bills_fetched: 0, bills_updated: 0,
       snapshots_written: 0, errors: [{ err: e.message }],
-      duration_ms: Date.now() - startTime, notes: 'Aborted — WA API error',
+      duration_ms: Date.now() - startTime, notes: 'sync-v2 — Aborted — WA API error',
     });
     throw e;
   }
@@ -1511,7 +1511,7 @@ async function runSync() {
     await writeSyncLog({
       session: SESSION, bills_fetched: 0, bills_updated: 0, snapshots_written: 0,
       errors: errors.length ? errors : null, duration_ms: Date.now() - startTime,
-      notes: 'Prefiling checked — no bills published for this biennium yet',
+      notes: 'sync-v2 — Prefiling checked — no bills published for this biennium yet',
     });
     if (errors.length) throw new Error(`Sync incomplete: ${JSON.stringify(errors)}`);
     return { billsFetched: 0, billsUpdated: 0, snapshotsWritten: 0, errors: [] };

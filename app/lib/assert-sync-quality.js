@@ -28,15 +28,18 @@ async function checkSyncQuality({ supabase, env = process.env, now = new Date(),
 
   logger.log(`\n[assert-sync-quality] Checking session=${session}\n`);
   const totalBills = await countBills('bill_count_query');
+  // Database snapshot/rescore jobs also write sync_log, but do not fetch WA
+  // updates. Only importer runs can establish legislative-data freshness.
   const { data: logRows, error: logErr } = await supabase.from('sync_log')
     .select('session, ran_at, errors, bills_fetched, bills_updated, notes')
-    .eq('session', session).order('ran_at', { ascending: false }).limit(1);
+    .eq('session', session).like('notes', 'sync-v2%')
+    .order('ran_at', { ascending: false }).limit(1);
   const latest = !logErr && Array.isArray(logRows) ? logRows[0] : null;
   let cleanSync = false;
   if (logErr) {
     fail('sync_log', `query error: ${logErr.message}`);
-  } else if (!latest || latest.session !== session) {
-    fail('sync_log', `no sync_log entry found for session ${session}`);
+  } else if (!latest || latest.session !== session || !latest.notes?.startsWith('sync-v2')) {
+    fail('sync_log', `no importer sync_log entry found for session ${session}`);
   } else if (!(latest.errors === null || (Array.isArray(latest.errors) && latest.errors.length === 0))) {
     fail('sync_log', `latest run (${latest.ran_at}) reported errors — ${latest.notes || 'no details'}`);
   } else {
