@@ -6,7 +6,7 @@ name: Pipeline Watchdog (freshness)
 # uptime check is needed to detect that case independently.
 on:
   schedule:
-    - cron: '0 16 * * *'   # after the 08:00 UTC nightly run + schedule drift
+    - cron: '37 16 * * *'  # after the 08:17 UTC nightly run + schedule drift
   workflow_dispatch:
 
 permissions:

@@ -31,14 +31,16 @@ name: Frequent Pipeline (light sync + Radar + alerts)
 #   * 2027 long session (Jan 11-Apr 30) + 2028 short (Jan 10-Mar 10): hourly.
 #   * Pre-file run-up (Dec 1 2026 -> Jan 10 2027): hourly.
 #   * Interim (everything else): every 4 hours.
-#   * Never at 08:00 UTC - that hour belongs to the nightly heavy job.
+#   * Never during 08:00 UTC - that hour belongs to the nightly heavy job.
 # To run faster in session later (e.g. :30 near cutoffs) add a second cron and
 # widen the gate; to dial interim load down/up, change the every-4h slot list.
 # -----------------------------------------------------------------------------
 
 on:
   schedule:
-    - cron: '0 * * * *'   # hourly; the gate step decides whether this hour runs
+    # Avoid the top-of-hour scheduling peak. Updating the cron also renews
+    # the schedule after GitHub's inactivity suspension.
+    - cron: '43 * * * *'  # hourly; the gate step decides whether this hour runs
   workflow_dispatch:
     inputs:
       force:
