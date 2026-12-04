@@ -8,7 +8,7 @@ const env = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_KEY:
 const logger = { log() {}, error() {} };
 const cleanRow = (overrides = {}) => ({
   session: '2027-2028', ran_at: '2026-12-02T08:00:00Z', bills_fetched: 1,
-  bills_updated: 1, errors: null, ...overrides,
+  bills_updated: 1, errors: null, notes: 'sync-v2.9 scoring recalibration', ...overrides,
 });
 
 function mockFetch(rows, { count = 0, status = 200, range = `*/${count}` } = {}) {
@@ -20,7 +20,9 @@ function mockFetch(rows, { count = 0, status = 200, range = `*/${count}` } = {})
       return new Response(null, { headers: range === null ? {} : { 'content-range': range } });
     }
     const session = url.searchParams.get('session')?.replace(/^eq\./, '');
+    const notesPrefix = url.searchParams.get('notes')?.replace(/^like\./, '').replace(/%$/, '');
     const matching = rows.filter(row => row.session === session)
+      .filter(row => !notesPrefix || row.notes?.startsWith(notesPrefix))
       .sort((a, b) => Date.parse(b.ran_at) - Date.parse(a.ran_at));
     return new Response(JSON.stringify(matching.slice(0, 1)), { headers: { 'content-type': 'application/json' } });
   };
@@ -46,10 +48,11 @@ function mockSupabase(overrides = {}) {
       const query = {
         select(fields) { request.fields = fields; return query; },
         eq(field, value) { request.filters.push([field, value]); return query; },
+        like(field, value) { request.like = [field, value]; return query; },
         or(value) { request.or = value; return query; },
         in(field, value) { request.in = [field, value]; return query; },
-        order() { return query; },
-        limit() { return query; },
+        order(field, options) { request.order = [field, options]; return query; },
+        limit(value) { request.limit = value; return query; },
         range(start, end) { request.range = [start, end]; return query; },
         then(resolve, reject) {
           calls.push(request);
@@ -60,7 +63,17 @@ function mockSupabase(overrides = {}) {
           else if (request.in) key = 'party';
           else if (request.fields === 'fiscal_note_size') key = 'fiscal';
           else if (request.filters.some(([field]) => field === 'bipartisan')) key = 'bipartisan';
-          const result = typeof results[key] === 'function' ? results[key](request) : results[key];
+          let result = typeof results[key] === 'function' ? results[key](request) : results[key];
+          if (key === 'log' && !result.error && Array.isArray(result.data)) {
+            let rows = result.data.filter(row => request.filters.every(([field, value]) => row[field] === value));
+            if (request.like) {
+              const [field, value] = request.like;
+              rows = rows.filter(row => row[field]?.startsWith(value.replace(/%$/, '')));
+            }
+            if (request.order) rows.sort((a, b) => Date.parse(b.ran_at) - Date.parse(a.ran_at));
+            if (request.limit) rows = rows.slice(0, request.limit);
+            result = { ...result, data: rows };
+          }
           return Promise.resolve(result).then(resolve, reject);
         },
       };
@@ -113,6 +126,32 @@ test('watchdog accepts empty prefiling only after a clean recent sync and an exa
 test('watchdog rejects invalid age limits and missing credentials', async () => {
   await assert.rejects(freshness(mockFetch([cleanRow()]), { env: { ...env, MAX_AGE_HOURS: 'bad' } }), /MAX_AGE_HOURS/);
   await assert.rejects(freshness(mockFetch([cleanRow()]), { env: {} }), /SUPABASE_URL/);
+});
+
+test('recent snapshots and rescores cannot hide missing, stale, or failed legislative imports', async () => {
+  const activeNow = new Date('2027-01-15T16:00:00Z');
+  const backgroundRows = ['daily-snapshot safety net — 3411 snapshots from DB scores', 'rescore-all'].map(notes =>
+    cleanRow({ notes, ran_at: activeNow.toISOString(), bills_fetched: 3411 }));
+  const cases = [
+    { rows: [], error: /No sync_log entry/ },
+    { rows: [cleanRow({ ran_at: '2027-01-13T08:00:00Z' })], error: /is stale/ },
+    { rows: [cleanRow({ ran_at: '2027-01-15T08:00:00Z', notes: 'sync-v2 — Aborted — WA API error', errors: ['upstream failed'] })], error: /reported errors/ },
+  ];
+  for (const { rows, error } of cases) {
+    const data = [...backgroundRows, ...rows];
+    await assert.rejects(freshness(mockFetch(data), { now: activeNow }), error);
+    const report = await quality(mockSupabase({ log: { data } }), { now: activeNow });
+    assert.ok(report.failures.some(failure => failure.name === 'sync_log'));
+  }
+  const data = [...backgroundRows, cleanRow({ ran_at: '2027-01-15T08:00:00Z' })];
+  assert.equal((await freshness(mockFetch(data), { now: activeNow })).ageHours, 8);
+  assert.deepEqual((await quality(mockSupabase({ log: { data } }), { now: activeNow })).failures, []);
+});
+
+test('prefiling importer entries pass both health checks with the new source prefix', async () => {
+  const row = cleanRow({ notes: 'sync-v2 — Prefiling checked — no bills published for this biennium yet', bills_fetched: 0 });
+  assert.equal((await freshness(mockFetch([row]))).billsFetched, 0);
+  assert.deepEqual((await quality(mockSupabase({ total: { count: 0 }, log: { data: [row] } }))).failures, []);
 });
 
 test('new-session quality checks require complete records without demanding fiscal or bipartisan distributions', async () => {

@@ -137,6 +137,7 @@ test('an empty prefile feed records a successful check without fabricating bills
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].table, 'sync_log');
   assert.equal(h.writes[0].value.errors, null);
+  assert.match(h.writes[0].value.notes, /^sync-v2/);
 });
 
 test('inventory errors are logged and rejected; no bills are written', async () => {
@@ -145,6 +146,7 @@ test('inventory errors are logged and rejected; no bills are written', async () 
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].table, 'sync_log');
   assert.match(h.writes[0].value.errors[0].err, /upstream unavailable/);
+  assert.match(h.writes[0].value.notes, /^sync-v2/);
 });
 
 test('unexpected XML response shapes are failures, not empty inventories', async () => {
