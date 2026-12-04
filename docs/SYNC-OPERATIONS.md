@@ -85,6 +85,15 @@ intentionally skipped during interim.
 the follow-up snapshot-filter fix is on `main`, and all four sync and watchdog
 workflows are active. Vercel's production deployment passed.
 
+At 23:28 UTC, no automatic run had appeared in the seven hours after the
+successful manual recovery. The workflow state `active` alone is therefore
+not proof that scheduling has recovered. Cron expressions were updated on
+`main` to avoid the top-of-hour peak: Frequent at minute 43, Nightly at
+08:17 UTC, Watchdog at 16:37 UTC, and Bio Sync at 10:23 UTC on the first of
+each month. The existing cadence gate still skips the 08 UTC hour and limits
+interim imports to every four hours. Verify a new run with `event=schedule`
+before treating automatic dispatch as recovered.
+
 - [Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47375983081)
   passed with `force=true` and `sync_only=true`. It selected `2027-2028`,
   successfully queried the official prefiling feed (zero bill versions), and
