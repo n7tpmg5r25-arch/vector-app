@@ -51,32 +51,10 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   process.exit(1);
 }
 
-// WA API short-form biennium (YYYY-YY), e.g. '2025-26' — the leg.wa.gov contract.
-// SESSION (YYYY-YYYY) is the bills.session key. Both are derived the same way
-// sync-v2.js derives them, so the ingester stays in lockstep across the 2027
-// rollover. The nightly workflow sets CURRENT_BIENNIUM + CURRENT_YEAR; if they
-// are absent (ad-hoc local run) we fall back to the active biennium by date.
-function resolveSession() {
-  const biennium = process.env.CURRENT_BIENNIUM;
-  const year = process.env.CURRENT_YEAR;
-  if (biennium && /^\d{4}-\d{2}$/.test(biennium) && year && /^\d{4}$/.test(year)) {
-    return { biennium, session: `${parseInt(year) - 1}-${year}` };
-  }
-  // Date-based fallback (mirrors detect-radar.js getCurrentSession).
-  const BIENNIUMS = [
-    { biennium: '2025-26', session: '2025-2026', trigger: '2025-01-13' },
-    { biennium: '2027-28', session: '2027-2028', trigger: '2026-12-01' },
-  ];
-  const now = new Date();
-  for (let i = BIENNIUMS.length - 1; i >= 0; i--) {
-    if (now >= new Date(BIENNIUMS[i].trigger)) {
-      return { biennium: BIENNIUMS[i].biennium, session: BIENNIUMS[i].session };
-    }
-  }
-  return { biennium: BIENNIUMS[0].biennium, session: BIENNIUMS[0].session };
-}
-
-const { biennium: BIENNIUM, session: SESSION } = resolveSession();
+// Keep API biennium and DB session aligned with the rest of the sync jobs,
+// including ad-hoc runs and the December prefiling rollover.
+const { resolveSyncSession } = require('./sync-session.cjs');
+const { biennium: BIENNIUM, session: SESSION } = resolveSyncSession();
 const WA_BASE = process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov';
 
 // Max bills processed per run. 300/night clears ~3,100 current bills in ~11

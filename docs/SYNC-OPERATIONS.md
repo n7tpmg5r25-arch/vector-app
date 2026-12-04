@@ -1,0 +1,89 @@
+# Legislative sync operations
+
+The production data pipeline runs in GitHub Actions. Vercel serves the app;
+redeploying Vercel alone does not refresh the legislative database.
+
+## December 2026 incident
+
+GitHub reported `disabled_inactivity` for Nightly Sync, Frequent Pipeline, and
+Pipeline Watchdog on December 1, 2026. Their last scheduled runs were on
+November 12. The watchdog stopped alongside the jobs it was meant to watch.
+On December 2, Bio Sync was also disabled for inactivity.
+
+The December 1 prefiling rollover exposed separate configuration defects:
+
+- The nightly workflow still targeted 2025–2026.
+- The frequent workflow targeted the new biennium but the importer derived
+  `2026-2027` from `CURRENT_YEAR=2027`, so records would not match the app's
+  `2027-2028` session filter.
+- The importer requested future yearly inventories instead of the dedicated
+  prefiling feed, and its status-history date range started after the current
+  date during December prefiling.
+- Some upstream and database failures logged errors but exited successfully.
+
+Bio Sync had separate startup and rollover defects: its workflow installed only
+`app/` dependencies although the script requires the root `dotenv` dependency,
+omitted the required `FUNCTION_SECRET`, and selected `2025-2026` directly. It now
+installs both dependency sets, passes `FUNCTION_SECRET`, and selects members
+through the same session resolver as the legislative sync. The enrichment
+endpoint and request format are unchanged.
+
+The Bio workflow reuses the existing `FUNCTION_SECRET` documented in
+`docs/SECRETS-INVENTORY.md` and already referenced by the other workflows. Its
+value must match the Supabase edge-function secret. Repository documentation
+alone does not verify the live secret is still present or matches; a successful
+authenticated enrichment call verifies that configuration. The runner does not
+need `ANTHROPIC_API_KEY`; that credential stays with the Supabase edge function.
+
+## Shared session configuration
+
+`app/lib/session-calendar.json` supplies the browser and scheduled jobs.
+`scripts/pipeline-context.cjs` writes the chosen session and calendar to
+`GITHUB_ENV`; the nightly and frequent jobs use the same resolver.
+
+`CURRENT_BIENNIUM` uses the API format (`2027-28`). `SYNC_SESSION` uses the
+database format (`2027-2028`). `CURRENT_YEAR` may be either year in that
+biennium; it must never be used to derive the database session by subtraction.
+
+The 2027 and 2028 cutoff dates remain the existing estimates. Confirm them
+against the Legislature's published calendars before relying on cutoff-based
+predictions. Add the next biennium before its prefiling window opens; the sync
+fails explicitly when the shared calendar expires.
+
+## Restoring production
+
+1. Run `npm test` from the repository root and `npm run build` from `app/`
+   with the normal public Supabase environment variables configured.
+2. Review and merge the fixes to the default branch. Confirm Vercel's build
+   succeeds; do not re-enable the old importer before the fixes are deployed.
+3. In the repository's Actions tab, enable Nightly Sync, Frequent Pipeline,
+   Pipeline Watchdog, and Bio Sync if disabled. Existing secrets remain in
+   GitHub; no key rotation is required for this incident.
+4. Run Frequent Pipeline manually with `force=true`, then inspect both the
+   sync and data-quality steps. The normal pipeline can deliver existing
+   configured alerts after those checks succeed.
+5. Run Pipeline Watchdog and confirm it passes for the current session. Verify
+   the app's current-session bill list against the Legislature's source.
+
+An empty prefiling feed is valid only when the source request succeeded,
+no bills are already stored for that session, and prefiling is still open.
+An error, a wrong-session sync, or an unexpectedly empty active session must
+fail the checks. Review `sync_log.errors` and the failed Actions step rather
+than using `bills_updated=0` alone as an outage signal: unchanged bills are
+intentionally skipped during interim.
+
+## Monitoring limitation
+
+Keep GitHub failed-workflow notifications enabled. A watchdog scheduled inside
+the same inactive repository cannot detect its own suspension. An independent
+monitor or scheduler is needed to detect another repository-wide scheduling
+shutdown; this fix does not create an external monitor or grant new access.
+
+## Remaining data paths
+
+The Scheduled Hearings section still reads the legacy `hearings` table, while
+automatic meeting ingestion writes `committee_meetings` and
+`meeting_agenda_items`. That section needs a separate source migration.
+Cancellation cleanup also needs database foreign-key verification before
+removing stored meeting records. Neither limitation should be mistaken for a
+failed bill sync.

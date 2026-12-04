@@ -82,34 +82,17 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_KEY
 );
 
-const WA_BASE  = process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov';
+const WA_BASE = (process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov')
+  .replace(/\/[^/]+\.asmx\/?$/i, '').replace(/\/$/, '');
 
-// ── BIENNIUM / SESSION IDENTIFIERS ────────────────────────────────────────────
-// BIENNIUM: WA API short form (YYYY-YY), e.g. '2025-26'. Used as a query-string
-//   parameter against leg.wa.gov web services. The short form is the WA API
-//   contract — do NOT normalize to YYYY-YYYY here.
-// YEAR:     end year of the biennium (YYYY), e.g. '2026' for the 2025–26 biennium.
-// SESSION:  internal DB / session-config key (YYYY-YYYY), e.g. '2025-2026'.
-//   Must match `bills.session`, `sync_log.session`, the SESSIONS arrays in the
-//   weekly-digest / daily-snapshot / send-alerts edge functions, and
-//   `BIENNIUMS[].session` in app/lib/session-config.js. Derived from YEAR so
-//   both formats stay in lockstep.
-// Fail fast on missing / malformed env — nightly-sync.yml and midday-sync.yml
-// both set all three envs. The old silent '2025-26' / '2026' fallbacks
-// (removed 2026-04-22) would have masked a config bug and silently asserted
-// against the wrong biennium after the 2027 rollover.
-// Canonical biennium list: app/lib/session-config.js BIENNIUMS.
-const BIENNIUM = process.env.CURRENT_BIENNIUM;
-const YEAR     = process.env.CURRENT_YEAR;
-if (!BIENNIUM || !/^\d{4}-\d{2}$/.test(BIENNIUM)) {
-  console.error(`FATAL: CURRENT_BIENNIUM must be YYYY-YY (got ${JSON.stringify(BIENNIUM)})`);
-  process.exit(2);
-}
-if (!YEAR || !/^\d{4}$/.test(YEAR)) {
-  console.error(`FATAL: CURRENT_YEAR must be YYYY (got ${JSON.stringify(YEAR)})`);
-  process.exit(2);
-}
-const SESSION = `${parseInt(YEAR)-1}-${YEAR}`;  // e.g. '2025-2026' when YEAR='2026'
+// Resolve the database session from the biennium, never CURRENT_YEAR - 1.
+// CURRENT_YEAR can be either year of the biennium (including its first session).
+const { resolveSyncSession } = require('./sync-session.cjs');
+const syncSession = resolveSyncSession();
+const BIENNIUM = syncSession.biennium;
+const SESSION = syncSession.session;
+const YEAR = syncSession.year;
+const { startYear: START_YEAR, endYear: END_YEAR } = syncSession;
 
 // ── CHAMBER CONTROL ───────────────────────────────────────────────────────────
 // Drives the `majority_sponsor` flag in extractSponsors(). WA currently has a
@@ -121,11 +104,11 @@ const MAJORITY_PARTY = process.env.MAJORITY_PARTY || 'D';
 
 // Session cutoff calendar — update each session
 const SESSION_CALENDAR = {
-  committee_cutoff: process.env.COMMITTEE_CUTOFF || '2028-02-07',
-  floor_cutoff:     process.env.FLOOR_CUTOFF     || '2028-02-21',
-  opposite_cutoff:  process.env.OPPOSITE_CUTOFF  || '2028-03-05',
-  sine_die:         process.env.SINE_DIE         || '2028-03-14',
-  session_start:    process.env.SESSION_START     || '2027-01-11',
+  committee_cutoff: process.env.COMMITTEE_CUTOFF || syncSession.calendar?.committee,
+  floor_cutoff:     process.env.FLOOR_CUTOFF     || syncSession.calendar?.floor,
+  opposite_cutoff:  process.env.OPPOSITE_CUTOFF  || syncSession.calendar?.opposite,
+  sine_die:         process.env.SINE_DIE         || syncSession.calendar?.end,
+  session_start:    process.env.SESSION_START    || syncSession.calendar?.start,
 };
 
 // ── SESSION STATE ─────────────────────────────────────────────────────────────
@@ -195,103 +178,98 @@ async function fetchWithRetry(url, options = {}, retries = MAX_RETRIES) {
 }
 
 // ── WA API HELPERS ────────────────────────────────────────────────────────────
-async function fetchXML(service, endpoint, params) {
+async function fetchXML(service, endpoint, params = {}) {
   const url = new URL(`${WA_BASE}/${service}/${endpoint}`);
   Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
-  const res = await fetchWithRetry(url.toString(), {
-    headers: { 'Accept': 'text/xml' },
-  });
-  const text = await res.text();
-  const parser = new xml2js.Parser({ explicitArray: false, ignoreAttrs: true });
-  return parser.parseStringPromise(text);
+  try {
+    const res = await fetchWithRetry(url.toString(), {
+      headers: { 'Accept': 'text/xml' },
+    });
+    const text = await res.text();
+    const parser = new xml2js.Parser({ explicitArray: false, ignoreAttrs: true });
+    return await parser.parseStringPromise(text);
+  } catch (error) {
+    throw new Error(`${endpoint}: ${error.message}`);
+  }
 }
 
-async function getAllBillsSummary() {
-  // FIX: Fetch BOTH years of the biennium.
-  // GetLegislationByYear returns bills by the year they were INTRODUCED.
-  // A biennium like '2025-26' has 2025 introductions + 2026 introductions.
-  // Previously only fetching YEAR (2026), missing the entire 2025 long session.
-  const bienniumStart = BIENNIUM.split('-')[0];            // e.g. '2025'
-  const bienniumEnd   = '20' + BIENNIUM.split('-')[1];     // e.g. '2026'
-  const years = [bienniumStart, bienniumEnd];
+// An empty XML collection is valid; an unexpected response shape is not.
+// Never convert a service error into empty history that overwrites stored data.
+function readCollection(data, root, item) {
+  if (!data || !Object.prototype.hasOwnProperty.call(data, root)) {
+    throw new Error(`WA API response missing ${root}`);
+  }
+  const items = data[root]?.[item];
+  return Array.isArray(items) ? items : (items ? [items] : []);
+}
 
-  const toArr = x => { const v = x?.ArrayOfLegislationInfo?.LegislationInfo; return Array.isArray(v) ? v : (v ? [v] : []); };
+async function getAllBillsSummary(now = new Date()) {
   const all = [];
-
-  for (const yr of years) {
-    const [h, s] = await Promise.all([
-      fetchXML('LegislationService.asmx', 'GetLegislationByYear', { year: yr, biennium: BIENNIUM, agency: 'House' }),
-      fetchXML('LegislationService.asmx', 'GetLegislationByYear', { year: yr, biennium: BIENNIUM, agency: 'Senate' }),
-    ]);
-    // Phase 7D.1: Tag each bill with its introduction year
-    const hArr = toArr(h).map(b => ({ ...b, _introYear: parseInt(yr) }));
-    const sArr = toArr(s).map(b => ({ ...b, _introYear: parseInt(yr) }));
-    all.push(...hArr, ...sArr);
-    console.log(`  Year ${yr}: ${hArr.length} House + ${sArr.length} Senate bills`);
+  // GetLegislationByYear takes only year and includes BOTH chambers. Do not
+  // request future years: prefiling has its own endpoint, and a future second
+  // year can fail even while the first year's bills are available.
+  const lastYear = Math.min(END_YEAR, now.getUTCFullYear());
+  for (let year = START_YEAR; year <= lastYear; year++) {
+    const data = await fetchXML('LegislationService.asmx', 'GetLegislationByYear', { year });
+    const bills = readCollection(data, 'ArrayOfLegislationInfo', 'LegislationInfo');
+    all.push(...bills.filter(b => b.Biennium === BIENNIUM));
+    console.log(`  Year ${year}: ${bills.length} bill versions`);
   }
 
-  // Deduplicate by BillNumber+Agency in case any bill appears in both years
-  const seen = new Set();
-  return all.filter(b => {
-    const key = `${b.OriginalAgency || b.Agency}_${b.BillNumber}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+  // These bills need not appear in GetLegislationByYear or GetLegislation
+  // until first reading. The detailed prefile feed supplies their title and
+  // current status. It is global, so filter to the requested biennium.
+  if (now.getUTCFullYear() <= END_YEAR) {
+    const data = await fetchXML('LegislationService.asmx', 'GetPrefiledLegislation');
+    const prefiled = readCollection(data, 'ArrayOfLegislation', 'Legislation')
+      .filter(b => b.Biennium === BIENNIUM);
+    all.push(...prefiled.map(b => ({ ...b, _prefiledLegislation: b })));
+    console.log(`  Prefiled: ${prefiled.length} bill versions`);
+  }
+
+  // Prefer the detail-bearing prefile entry when a bill is in both feeds.
+  const byBill = new Map();
+  for (const bill of all) {
+    const key = `${bill.OriginalAgency || bill.Agency}_${bill.BillNumber}`;
+    if (!byBill.has(key) || bill._prefiledLegislation) byBill.set(key, bill);
+  }
+  return [...byBill.values()];
+}
+
+async function getStatusChanges(billId, now = new Date()) {
+  const data = await fetchXML('LegislationService.asmx', 'GetLegislativeStatusChangesByBillId', {
+    biennium: BIENNIUM, billId,
+    // Include December prefiling; Jan 1 is in the future during prefiling.
+    beginDate: syncSession.prefilingOpens,
+    endDate: now.toISOString(),
   });
+  return readCollection(data, 'ArrayOfLegislativeStatus', 'LegislativeStatus');
 }
 
-async function getStatusChanges(billId) {
-  try {
-    const data = await fetchXML('LegislationService.asmx', 'GetLegislativeStatusChangesByBillId', {
-      biennium: BIENNIUM, billId,
-      beginDate: `${parseInt(YEAR)-1}-01-01`,
-      endDate: new Date().toISOString().split('T')[0],
-    });
-    const items = data?.ArrayOfLegislativeStatus?.LegislativeStatus;
-    return Array.isArray(items) ? items : (items ? [items] : []);
-  } catch(e) { return []; }
-}
-
-// Phase 5C.3 (revised) — GetLegislation does NOT return a Sponsors collection
-// (only a last-name string in parens). So we still need a per-bill call to
-// LegislationService.asmx/GetSponsors, which returns the full roster with
-// FirstName, LastName, Type ('Primary'/'Secondary'), and Order (0-indexed).
 async function getSponsors(billId) {
-  try {
-    const data = await fetchXML('LegislationService.asmx', 'GetSponsors', { biennium: BIENNIUM, billId });
-    const items = data?.ArrayOfSponsor?.Sponsor;
-    if (!items) return [];
-    return Array.isArray(items) ? items : [items];
-  } catch(e) { return []; }
+  const data = await fetchXML('LegislationService.asmx', 'GetSponsors', { biennium: BIENNIUM, billId });
+  const sponsors = readCollection(data, 'ArrayOfSponsor', 'Sponsor');
+  if (!sponsors.length) throw new Error(`GetSponsors: no sponsors returned for ${billId}`);
+  return sponsors;
 }
 
 async function getHearings(billNumber) {
-  try {
-    const data = await fetchXML('CommitteeMeetingService.asmx', 'GetHearings', {
-      biennium: BIENNIUM, billNumber: parseInt(billNumber),
-    });
-    const items = data?.ArrayOfHearing?.Hearing;
-    return Array.isArray(items) ? items : (items ? [items] : []);
-  } catch(e) { return []; }
+  const data = await fetchXML('LegislationService.asmx', 'GetHearings', {
+    biennium: BIENNIUM, billNumber: parseInt(billNumber),
+  });
+  return readCollection(data, 'ArrayOfHearing', 'Hearing');
 }
 
 async function getAmendments(billNumber) {
-  try {
-    const data = await fetchXML('LegislationService.asmx', 'GetAmendmentsForBiennium', {
-      biennium: BIENNIUM, billNumber: parseInt(billNumber),
-    });
-    const items = data?.ArrayOfAmendment?.Amendment;
-    return Array.isArray(items) ? items : (items ? [items] : []);
-  } catch(e) { return []; }
+  const data = await fetchXML('LegislationService.asmx', 'GetAmendmentsForBiennium', {
+    biennium: BIENNIUM, billNumber: parseInt(billNumber),
+  });
+  return readCollection(data, 'ArrayOfAmendment', 'Amendment');
 }
 
-// BUG FIX: GetRollCalls takes "billNumber" (e.g. "1001"), NOT "billId" (e.g. "HB 1001")
 async function getRollCalls(billNumber) {
-  try {
-    const data = await fetchXML('LegislationService.asmx', 'GetRollCalls', { biennium: BIENNIUM, billNumber });
-    const items = data?.ArrayOfRollCall?.RollCall;
-    return Array.isArray(items) ? items : (items ? [items] : []);
-  } catch(e) { return []; }
+  const data = await fetchXML('LegislationService.asmx', 'GetRollCalls', { biennium: BIENNIUM, billNumber });
+  return readCollection(data, 'ArrayOfRollCall', 'RollCall');
 }
 
 // ── ROLL CALL PERSISTENCE (Thread 6) ─────────────────────────────────────────
@@ -478,20 +456,17 @@ async function persistRollCalls(billId, rollCalls) {
 // us the correct BillId (e.g. "SHB 1294") for querying status changes, plus
 // the accurate CurrentStatus showing governor signing instead of substitution.
 async function getLegislation(billNumber) {
-  try {
-    const data = await fetchXML('LegislationService.asmx', 'GetLegislation', { biennium: BIENNIUM, billNumber });
-    const items = data?.ArrayOfLegislation?.Legislation;
-    const arr = Array.isArray(items) ? items : (items ? [items] : []);
-    if (arr.length <= 1) return arr[0] || null;
-    // Pick the most advanced version (highest substitute + engrossed)
-    return arr.reduce((best, cur) => {
-      const bestSub = parseInt(best.SubstituteVersion || '0');
-      const curSub  = parseInt(cur.SubstituteVersion || '0');
-      const bestEng = parseInt(best.EngrossedVersion || '0');
-      const curEng  = parseInt(cur.EngrossedVersion || '0');
-      return (curSub > bestSub || (curSub === bestSub && curEng > bestEng)) ? cur : best;
-    });
-  } catch(e) { return null; }
+  const data = await fetchXML('LegislationService.asmx', 'GetLegislation', { biennium: BIENNIUM, billNumber });
+  const arr = readCollection(data, 'ArrayOfLegislation', 'Legislation');
+  if (!arr.length) throw new Error(`GetLegislation: no details returned for ${billNumber}`);
+  // Pick the most advanced version (highest substitute + engrossed).
+  return arr.reduce((best, cur) => {
+    const bestSub = parseInt(best.SubstituteVersion || '0');
+    const curSub = parseInt(cur.SubstituteVersion || '0');
+    const bestEng = parseInt(best.EngrossedVersion || '0');
+    const curEng = parseInt(cur.EngrossedVersion || '0');
+    return (curSub > bestSub || (curSub === bestSub && curEng > bestEng)) ? cur : best;
+  });
 }
 
 // ── RCW CITES (Phase 11.3) ────────────────────────────────────────────────────
@@ -527,6 +502,9 @@ function extractRcwCites(legislation) {
 }
 
 function makeBillId(raw) {
+  // Preserve resolution/memorial prefixes (HJR/HJM/SR/etc.). Coercing every
+  // House record to HB makes the sponsor endpoint reject valid legislation.
+  if (raw.BillId) return String(raw.BillId).trim();
   const agency = raw.OriginalAgency || raw.Agency || 'House';
   const num = raw.BillNumber || '';
   const prefix = agency === 'Senate' ? 'SB' : 'HB';
@@ -1264,7 +1242,7 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
   // fiscal note flags, and sponsors that are all missing from the raw
   // LegislationInfo summary returned by GetLegislationByYear. We use this
   // single object downstream for title, fiscal_note_size, and prime_sponsor.
-  const legislation = await getLegislation(billNum);
+  const legislation = raw._prefiledLegislation || await getLegislation(billNum);
 
   // Phase 5C.1: Pull title from legislation object, with a fallback chain.
   const title =
@@ -1282,7 +1260,7 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
   // Phase 5C.3 (revised): GetLegislation's Sponsor field is just a string like
   // "(Abbarno)", not a collection. Call LegislationService/GetSponsors for the
   // real list with FirstName/LastName/Type/Order.
-  const [sponsors, hearings, statusChanges, amendments, rollCalls] = await Promise.all([
+  const [sponsors, hearings, fetchedStatusChanges, amendments, rollCalls] = await Promise.all([
     getSponsors(billApiId),
     getHearings(billNum),
     getStatusChanges(advancedBillId),
@@ -1290,6 +1268,11 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
     getRollCalls(billNum),
   ]);
 
+  // A prefiled bill may have no historical events yet. Its official current
+  // status still supplies the filing action and date. A failed request above
+  // throws instead of taking this legitimate-empty fallback.
+  const statusChanges = fetchedStatusChanges.length ? fetchedStatusChanges
+    : (legislation.CurrentStatus?.HistoryLine ? [legislation.CurrentStatus] : []);
   const features = extractFeatures(hearings, statusChanges, amendments, rollCalls, raw, state, legislation);
   const sponsorData = extractSponsors(sponsors, partyMap);
 
@@ -1361,8 +1344,11 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
   const legTypeMap = { B: 'bill', R: 'resolution', JR: 'joint_resolution', JM: 'joint_memorial', CR: 'concurrent_resolution', GA: 'gubernatorial_appointment', I: 'initiative' };
   const legislationType = legTypeMap[shortLegType] || null;
 
-  // Phase 7D.1: introduction_year tagged by getAllBillsSummary
-  const introductionYear = raw._introYear || null;
+  // Yearly listings contain active bills, not just introductions. Use the
+  // detailed record's date (prefiling belongs to the upcoming session year).
+  const introducedYear = Number(String(legislation.IntroducedDate || '').slice(0, 4));
+  const introductionYear = introducedYear >= START_YEAR && introducedYear <= END_YEAR
+    ? introducedYear : (raw._prefiledLegislation ? START_YEAR : (raw._introYear || null));
 
   const billRecord = {
     bill_id: billId,
@@ -1371,7 +1357,7 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
     chamber: raw.OriginalAgency || raw.Agency || 'House',
     title: title,  // Phase VH-C (2026-04-18): was slice(0, 200) — truncating long titles ("mental hea..."). DB column is unbounded text; no reason to clip.
     category,
-    status: raw.CurrentStatus?.Status || 'Introduced',
+    status: legislation.CurrentStatus?.Status || raw.CurrentStatus?.Status || 'Introduced',
     committee_name: committeeName,  // Phase 5A: now populated from GetLegislation
     bill_number_seq: parseInt(billNum) || 9999,
     companion_bill: companionBill,
@@ -1478,6 +1464,11 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
 }
 
 // ── MAIN SYNC ─────────────────────────────────────────────────────────────────
+async function writeSyncLog(entry) {
+  const { error } = await supabase.from('sync_log').insert(entry);
+  if (error) throw new Error(`sync_log insert failed: ${error.message}`);
+}
+
 async function runSync() {
   const startTime = Date.now();
   const state = getSessionState();
@@ -1492,6 +1483,40 @@ async function runSync() {
   let rollCallsStored = 0;
   let memberVotesStored = 0;
 
+  let allBills;
+  try {
+    allBills = await getAllBillsSummary();
+    billsFetched = allBills.length;
+    console.log(`  Fetched ${billsFetched} bills`);
+  } catch(e) {
+    console.error('  WA API unavailable:', e.message);
+    await writeSyncLog({
+      session: SESSION, bills_fetched: 0, bills_updated: 0,
+      snapshots_written: 0, errors: [{ err: e.message }],
+      duration_ms: Date.now() - startTime, notes: 'Aborted — WA API error',
+    });
+    throw e;
+  }
+
+  if (!allBills.length) {
+    if (state !== 'pre_filing') throw new Error(`No bills returned for ${SESSION} (${state})`);
+    // Committee work sessions can be published before the first bill. Keep
+    // the hearings calendar current even when the prefile feed is empty.
+    try {
+      const { syncCommitteeMeetings } = require('./sync-meetings');
+      await syncCommitteeMeetings(supabase);
+    } catch (error) {
+      errors.push({ phase: 'meetings', err: error.message });
+    }
+    await writeSyncLog({
+      session: SESSION, bills_fetched: 0, bills_updated: 0, snapshots_written: 0,
+      errors: errors.length ? errors : null, duration_ms: Date.now() - startTime,
+      notes: 'Prefiling checked — no bills published for this biennium yet',
+    });
+    if (errors.length) throw new Error(`Sync incomplete: ${JSON.stringify(errors)}`);
+    return { billsFetched: 0, billsUpdated: 0, snapshotsWritten: 0, errors: [] };
+  }
+
   // 6A.1: During interim, pre-load existing bills so we can detect material changes
   let existingBillsMap = null;
   if (state === 'interim') {
@@ -1502,10 +1527,11 @@ async function runSync() {
     while (true) {
       const { data, error: pgErr } = await supabase
         .from('bills')
-        .select('bill_id, stage, committee_passed, has_public_hearing, stalled, held_in_rules, last_action, fiscal_note_size, is_committee_chair, chair_alignment, category')
+        .select('bill_id, stage, committee_passed, has_public_hearing, stalled, held_in_rules, last_action, fiscal_note_size, is_committee_chair, chair_alignment, category, status')
         .eq('session', SESSION)
         .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
-      if (pgErr || !data || data.length === 0) break;
+      if (pgErr) throw new Error(`Load existing bills: ${pgErr.message}`);
+      if (!data || data.length === 0) break;
       data.forEach(b => existingBillsMap.set(b.bill_id, b));
       if (data.length < PAGE_SIZE) break;
       page++;
@@ -1528,7 +1554,8 @@ async function runSync() {
         .select('bill_id, fiscal_note_size')
         .eq('session', SESSION)
         .range(fnPage * FN_PAGE, (fnPage + 1) * FN_PAGE - 1);
-      if (fnErr || !data || data.length === 0) break;
+      if (fnErr) throw new Error(`Load fiscal baseline: ${fnErr.message}`);
+      if (!data || data.length === 0) break;
       data.forEach(b => fiscalNoteMap.set(b.bill_id, b.fiscal_note_size || 'none'));
       if (data.length < FN_PAGE) break;
       fnPage++;
@@ -1554,21 +1581,6 @@ async function runSync() {
   // Phase 8: Sponsor track record from prior sessions
   const trackMap = await fetchSponsorTrackRecords();
 
-  let allBills;
-  try {
-    allBills = await getAllBillsSummary();
-    billsFetched = allBills.length;
-    console.log(`  Fetched ${billsFetched} bills`);
-  } catch(e) {
-    console.error('  WA API unavailable:', e.message);
-    await supabase.from('sync_log').insert({
-      session: SESSION, bills_fetched: 0, bills_updated: 0,
-      snapshots_written: 0, errors: [{ err: e.message }],
-      duration_ms: Date.now() - startTime, notes: 'Aborted — WA API error',
-    });
-    return;
-  }
-
   // Phase 5A: Increased batch size to 10 (from 5) + shorter delay
   const BATCH = 10;
   for (let i = 0; i < allBills.length; i += BATCH) {
@@ -1591,6 +1603,8 @@ async function runSync() {
           const existing = existingBillsMap.get(billRecord.bill_id);
           if (existing) {
             const materialChange =
+              existing.status !== billRecord.status ||
+              existing.fiscal_note_size !== billRecord.fiscal_note_size ||
               existing.stage !== billRecord.stage ||
               existing.committee_passed !== billRecord.committee_passed ||
               existing.has_public_hearing !== billRecord.has_public_hearing ||
@@ -1652,7 +1666,7 @@ async function runSync() {
               description: (a.Description || '').slice(0, 500) || null,
               floor_action: floorAction || null,
               floor_action_date: a.FloorActionDate ? a.FloorActionDate.split('T')[0] : null,
-              adopted: /adopted/i.test(floorAction),
+              adopted: /^(?:(?:house|senate)\s+)?adopted\b/i.test(floorAction),
               document_url: a.HtmUrl || a.PdfUrl || null,
             };
           }).filter(r => r.amendment_number); // skip rows with no identifier
@@ -1660,7 +1674,7 @@ async function runSync() {
           if (amendmentRows.length > 0) {
             const { error: aErr } = await supabase
               .from('amendments')
-              .upsert(amendmentRows, { onConflict: 'bill_id,amendment_number', ignoreDuplicates: true });
+              .upsert(amendmentRows, { onConflict: 'bill_id,amendment_number' });
             if (aErr) {
               errors.push({ bill: billRecord.bill_number, err: `amend: ${aErr.message}` });
             } else {
@@ -1754,6 +1768,7 @@ async function runSync() {
     console.log(`  Companion pairs: ${pairsResolved} resolved, ${companionSnapshotsWritten} snapshots written`);
   } catch (e) {
     console.error('  [companion resolver failed, continuing]:', e.message);
+    errors.push({ phase: 'companion', err: e.message });
   }
 
   // Phase 11.1 - Committee Meetings sync (after bills, before sync_log)
@@ -1763,6 +1778,7 @@ async function runSync() {
     console.log(`  Meetings: ${mtg.insertedMeetings} upserted, ${mtg.insertedAgenda} agenda items, ${mtg.linkedBills} bills linked`);
   } catch (e) {
     console.error('  [meetings sync failed, continuing]:', e.message);
+    errors.push({ phase: 'meetings', err: e.message });
   }
 
   // ── PHASE 11.5: CALENDAR PRESSURE ──────────────────────────────────────────
@@ -1782,9 +1798,10 @@ async function runSync() {
     console.log(`  Calendar pressure: ${pressureBillsUpdated} bills updated, ${pressureSnapshotsWritten} snapshots written`);
   } catch (e) {
     console.error('  [calendar pressure failed, continuing]:', e.message);
+    errors.push({ phase: 'calendar-pressure', err: e.message });
   }
 
-  await supabase.from('sync_log').insert({
+  await writeSyncLog({
     session: SESSION, bills_fetched: billsFetched, bills_updated: billsUpdated,
     snapshots_written: snapshotsWritten,
     errors: errors.length ? errors.slice(0, 50) : null,
@@ -1792,6 +1809,9 @@ async function runSync() {
     notes: `sync-v2.9 scoring recalibration — fiscal inverted, companion/referral fixed${billsSkipped > 0 ? ` (${billsSkipped} unchanged, skipped)` : ''} | ${amendmentsStored} amendments stored | pairs: ${pairsResolved} resolved, ${companionSnapshotsWritten} companion snapshots | votes: ${rollCallsStored} roll calls, ${memberVotesStored} member votes`,
   });
 
+  if (errors.length) {
+    throw new Error(`Sync incomplete: ${errors.length} error(s); ${JSON.stringify(errors.slice(0, 5))}`);
+  }
   return { billsFetched, billsUpdated, snapshotsWritten, pairsResolved, companionSnapshotsWritten, errors };
 }
 
@@ -2097,5 +2117,8 @@ async function computeCalendarPressure(supabase, session) {
 module.exports = { runSync, processBill, scoreBill, resolveCompanionPairs, computeCalendarPressure };
 
 if (require.main === module) {
-  runSync().catch(console.error);
+  runSync().catch(error => {
+    console.error('FATAL sync failure:', error);
+    process.exitCode = 1;
+  });
 }

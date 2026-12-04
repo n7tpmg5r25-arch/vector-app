@@ -87,6 +87,7 @@ function SearchContent() {
   // setPage is async — so it always re-fetches page 0 and appends duplicates.
   const pageRef = useRef(0)
   pageRef.current = page
+  const fetchRequestRef = useRef(0)
 
   // Reduced motion preference
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -127,6 +128,7 @@ function SearchContent() {
   // instead so the callback stays stable and Load More can call it synchronously
   // without hitting a stale closure.
   const fetchBills = useCallback(async (reset = false) => {
+    const requestId = ++fetchRequestRef.current
     setLoading(true)
     const currentPage = reset ? 0 : pageRef.current
 
@@ -164,6 +166,9 @@ function SearchContent() {
     }
 
     const { data, error } = await q
+    // A slower request from a previous session/filter must not replace the
+    // current results after the user has already switched views.
+    if (requestId !== fetchRequestRef.current) return
 
     if (!error) {
       if (reset) setBills(data || [])
@@ -172,8 +177,8 @@ function SearchContent() {
     }
 
     setLoading(false)
-  }, [debouncedQuery, category, chamber, stage, sortBy, outcome, hearingOnly])
-  // Note: SESSION intentionally omitted — it never changes within a page session.
+  }, [SESSION, debouncedQuery, category, chamber, stage, sortBy, outcome, hearingOnly])
+  // SESSION changes live when the shared session picker changes.
   // page intentionally omitted — read via pageRef.current.
 
   // Reset + refetch whenever any filter changes
@@ -181,6 +186,7 @@ function SearchContent() {
     setPage(0)
     pageRef.current = 0
     fetchBills(true)
+    return () => { fetchRequestRef.current += 1 }
   }, [fetchBills])
 
   // Bulk watch all displayed bills
