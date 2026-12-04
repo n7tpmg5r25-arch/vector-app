@@ -45,6 +45,10 @@ on:
         description: 'Run the pipeline now regardless of the cadence gate'
         type: boolean
         default: false
+      sync_only:
+        description: 'Verify data sync only; skip alert detection and delivery'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -105,21 +109,21 @@ jobs:
         run: node app/lib/assert-sync-quality.js
 
       - name: Run alert detection
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && !inputs.sync_only
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node app/lib/detect-alerts.js
 
       - name: Run radar detection
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && !inputs.sync_only
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node app/lib/detect-radar.js
 
       - name: Send alert emails (if events pending)
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && !inputs.sync_only
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           FUNCTION_SECRET: ${{ secrets.FUNCTION_SECRET }}
