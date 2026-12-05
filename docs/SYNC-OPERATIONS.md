@@ -94,6 +94,12 @@ each month. The existing cadence gate still skips the 08 UTC hour and limits
 interim imports to every four hours. Verify a new run with `event=schedule`
 before treating automatic dispatch as recovered.
 
+At 04:27 UTC on December 5 (December 4 Pacific time), there were still no
+new scheduled runs after the cron update. Manual recovery remains verified;
+automatic dispatch remains unresolved. The next recovery step is to explicitly
+disable and re-enable the affected workflows, then verify a scheduled run.
+That step requires a signed-in repository-owner session.
+
 - [Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47375983081)
   passed with `force=true` and `sync_only=true`. It selected `2027-2028`,
   successfully queried the official prefiling feed (zero bill versions), and
@@ -104,7 +110,8 @@ before treating automatic dispatch as recovered.
 - [Bio Sync](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47376160515)
   passed. GitHub could not serve the enrichment step's log during review, so
   this result alone does not verify an authenticated enrichment request.
-- All 53 regression tests and the production Next.js build passed. Workflow
+- All 61 regression tests and the production Next.js build passed, including
+  eight hearings-source regression cases. Workflow
   YAML and embedded shell commands were checked. Bill scoring is unchanged.
 
 ## Monitoring limitation
@@ -114,11 +121,16 @@ the same inactive repository cannot detect its own suspension. An independent
 monitor or scheduler is needed to detect another repository-wide scheduling
 shutdown; this fix does not create an external monitor or grant new access.
 
-## Remaining data paths
+## Hearings source and remaining cleanup
 
-The Scheduled Hearings section still reads the legacy `hearings` table, while
-automatic meeting ingestion writes `committee_meetings` and
-`meeting_agenda_items`. That section needs a separate source migration.
-Cancellation cleanup also needs database foreign-key verification before
-removing stored meeting records. Neither limitation should be mistaken for a
-failed bill sync.
+The legacy `hearings` table returns `PGRST205` (missing table) in production.
+The Scheduled Hearings section now reads `committee_meetings` and its
+`meeting_agenda_items`/`bills` relationships, scoped to the selected session and
+upcoming Washington dates. Unlinked work-session items do not create bill
+hearings; repeated bill entries are deduplicated within each meeting. Query
+failures show a retry card rather than an empty calendar. Date-only values
+retain their calendar day when displayed in Pacific time.
+
+Cancellation cleanup still needs database foreign-key verification before
+removing stored meeting records. This limitation should not be mistaken for
+a failed bill sync.

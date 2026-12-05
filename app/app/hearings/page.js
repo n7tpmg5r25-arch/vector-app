@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '../../lib/supabase'
 import { watchlistStore } from '../../lib/watchlist-store'
+import { loadHearingsData, selectScheduledHearings, formatHearingDate } from '../../lib/hearings-data.mjs'
 import { isInterimPeriod, getNextBiennium, getCurrentBiennium, formatSessionDate } from '../../lib/session-config'
 import { useSession } from '../../lib/useSession'
 import { useViewer } from '../../lib/viewer-capabilities'
@@ -11,6 +12,7 @@ import Nav from '../components/Nav'
 import PublicNav from '../components/PublicNav'
 import ScoreBadge from '../components/ScoreBadge'
 import VectorLoader from '../components/VectorLoader'
+import LoadErrorCard from '../components/LoadErrorCard'
 import { Bookmark, Calendar, Check } from 'lucide-react'
 
 export default function HearingsPage() {
@@ -30,6 +32,7 @@ export default function HearingsPage() {
   const [billHearings, setBillHearings] = useState([])
   const [watchedIds, setWatchedIds] = useState(new Set())
   const [loading, setLoading]       = useState(true)
+  const [loadError, setLoadError]   = useState(false)
   const [chamber, setChamber]       = useState('All')
   const [view, setView]             = useState('upcoming')
   const [calCopied, setCalCopied]   = useState(false)
@@ -40,44 +43,33 @@ export default function HearingsPage() {
     let cancelled = false
     async function load() {
       setLoading(true)
-      // PORTAL-2: anon viewers read watched-state from the device-local
-      // backend when the public layer is on (watchlistStore(null) → local).
-      if (user || capabilities.canSave) {
-        const { data: wl } = await watchlistStore(user).ids()
+      setLoadError(false)
+      setHearings([])
+      setBillHearings([])
+      setWatchedIds(new Set())
+      try {
+        // PORTAL-2: anon viewers read watched-state from the device-local
+        // backend when the public layer is on (watchlistStore(null) → local).
+        if (user || capabilities.canSave) {
+          const { data: wl, error } = await watchlistStore(user).ids()
+          if (error) throw error
+          if (cancelled) return
+          setWatchedIds(new Set((wl || []).map(w => w.bill_id)))
+        }
+
+        const data = await loadHearingsData(supabase, SESSION)
         if (cancelled) return
-        setWatchedIds(new Set((wl || []).map(w => w.bill_id)))
+        setHearings(data.hearings)
+        setBillHearings(data.billHearings)
+      } catch {
+        if (!cancelled) setLoadError(true)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      const { data: hearingRows } = await supabase
-        .from('hearings')
-        .select(`
-          id, committee_name, hearing_date, location, tvw_link, testimony_deadline, session,
-          bill_id,
-          bills(bill_id, bill_number, title, final_score, chamber, committee_name, stage)
-        `)
-        .eq('session', SESSION)
-        .order('hearing_date', { ascending: true })
-        .limit(100)
-
-      if (cancelled) return
-      setHearings((hearingRows || []).filter(h => h.bills))
-
-      const { data: billRows } = await supabase
-        .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber, committee_name, hearing_date, has_public_hearing, committee_passed, prime_sponsor, prime_party')
-        .eq('session', SESSION)
-        .eq('has_public_hearing', true)
-        .not('hearing_date', 'is', null)
-        .order('final_score', { ascending: false })
-        .limit(200)
-
-      if (cancelled) return
-      setBillHearings(billRows || [])
-      setLoading(false)
     }
     load()
     return () => { cancelled = true }
-  }, [SESSION, user?.id, viewerLoading])
+  }, [SESSION, user?.id, viewerLoading, capabilities.canSave])
 
   const filteredBillHearings = billHearings.filter(b => {
     if (chamber !== 'All' && b.chamber !== chamber) return false
@@ -87,13 +79,11 @@ export default function HearingsPage() {
   const watchedHearings = filteredBillHearings.filter(b => watchedIds.has(b.bill_id))
   const allHearings = filteredBillHearings
   const displayBills = view === 'watched' ? watchedHearings : allHearings
-
-  function formatDate(dateStr) {
-    if (!dateStr) return '—'
-    try {
-      return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    } catch { return dateStr }
-  }
+  const scheduledHearings = selectScheduledHearings(hearings, { chamber })
+  const watchedScheduledHearings = selectScheduledHearings(scheduledHearings, { watchedOnly: true, watchedIds })
+  const displayHearings = view === 'watched' ? watchedScheduledHearings : scheduledHearings
+  const allCount = new Set([...allHearings, ...scheduledHearings].map(h => h.bill_id)).size
+  const watchedCount = new Set([...watchedHearings, ...watchedScheduledHearings].map(h => h.bill_id)).size
 
   return (
     <div style={{ paddingBottom: 20, fontFamily: 'var(--font-body)' }}>
@@ -178,7 +168,7 @@ export default function HearingsPage() {
                 cursor: 'pointer', transition: 'all 0.15s',
                 boxShadow: view === v ? 'var(--teal-glow)' : 'none',
               }}>
-                {v === 'upcoming' ? `All (${allHearings.length})` : `Watched (${watchedHearings.length})`}
+                {v === 'upcoming' ? `All (${allCount})` : `Watched (${watchedCount})`}
               </button>
             ))}
           </div>
@@ -199,12 +189,12 @@ export default function HearingsPage() {
 
       <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
-        {hearings.length > 0 && (
+        {!loading && !loadError && displayHearings.length > 0 && (
           <div>
             <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
               Scheduled Hearings
             </div>
-            {hearings.map(h => (
+            {displayHearings.map(h => (
               <Link
                 key={h.id}
                 href={`/bill/${h.bill_id}`}
@@ -230,7 +220,7 @@ export default function HearingsPage() {
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 10, color: 'var(--teal)', fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Calendar size={11} aria-hidden="true" /> {formatDate(h.hearing_date)}
+                        <Calendar size={11} aria-hidden="true" /> {formatHearingDate(h.hearing_date)}
                       </span>
                       {h.committee_name && (
                         <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{h.committee_name}</span>
@@ -247,7 +237,7 @@ export default function HearingsPage() {
                     </div>
                     {h.testimony_deadline && (
                       <div style={{ fontSize: 10, color: 'var(--gold)', marginTop: 3 }}>
-                        Testimony deadline: {formatDate(h.testimony_deadline)}
+                        Testimony deadline: {formatHearingDate(h.testimony_deadline)}
                       </div>
                     )}
                   </div>
@@ -259,8 +249,10 @@ export default function HearingsPage() {
 
         {loading ? (
           <VectorLoader label="Loading hearings" />
-        ) : isInterim && hearings.length === 0 && displayBills.length === 0 ? (
-          /* 6B.5: Full interim empty state when hearings table has no data */
+        ) : loadError ? (
+          <LoadErrorCard label="hearings" />
+        ) : isInterim && displayHearings.length === 0 && displayBills.length === 0 ? (
+          /* 6B.5: Full interim empty state when no bill hearings are available */
           <div style={{
             padding: '40px 20px', textAlign: 'center',
             background: 'var(--bg-card)', border: '1px solid var(--border)',
@@ -286,7 +278,7 @@ export default function HearingsPage() {
               }}
             >View session outcomes</button>
           </div>
-        ) : displayBills.length === 0 ? (
+        ) : displayHearings.length === 0 && displayBills.length === 0 ? (
           <div style={{
             padding: '40px 20px', textAlign: 'center',
             background: 'var(--bg-card)', border: '1px solid var(--border)',
@@ -306,7 +298,7 @@ export default function HearingsPage() {
                   : 'No hearings posted yet this week. Committees typically publish schedules 3–5 days in advance — check back soon.'}
             </div>
           </div>
-        ) : (
+        ) : displayBills.length > 0 ? (
           <div>
             <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
               {SESSION} · Bills with Hearings ({displayBills.length})
@@ -347,7 +339,7 @@ export default function HearingsPage() {
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                     {bill.hearing_date && (
                       <span style={{ fontSize: 10, color: 'var(--teal)', fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Calendar size={11} aria-hidden="true" /> {formatDate(bill.hearing_date)}
+                        <Calendar size={11} aria-hidden="true" /> {formatHearingDate(bill.hearing_date)}
                       </span>
                     )}
                     <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>
@@ -358,7 +350,7 @@ export default function HearingsPage() {
               </Link>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
       {!viewerLoading && !isAnonPublic && <Nav/>}
     </div>
