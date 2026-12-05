@@ -101,6 +101,14 @@ workflows were explicitly disabled and re-enabled through the repository-owner
 session. GitHub confirmed each enable operation. A new scheduled run is still
 required to verify automatic dispatch.
 
+Automatic dispatch was subsequently verified on December 5:
+[Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47526968514)
+was triggered by `schedule` at 13:48 UTC and completed successfully, followed by
+[Nightly Sync](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47546203656)
+at 17:09 UTC, also triggered by `schedule` and successful. These runs prove
+automatic dispatch has resumed; their delayed start times do not establish
+that GitHub has returned to the requested cadence.
+
 - [Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47375983081)
   passed with `force=true` and `sync_only=true`. It selected `2027-2028`,
   successfully queried the official prefiling feed (zero bill versions), and

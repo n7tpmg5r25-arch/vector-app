@@ -27,7 +27,7 @@
 export const CHANGELOG = [
   {
     version: '5.78.0',
-    date: '2026-12-04',
+    date: '2026-12-05',
     phase: 'beta',
     highlights: [
       'The app and legislative importer now switch to the same session when prefiling opens.',
