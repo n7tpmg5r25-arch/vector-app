@@ -96,9 +96,10 @@ before treating automatic dispatch as recovered.
 
 At 04:27 UTC on December 5 (December 4 Pacific time), there were still no
 new scheduled runs after the cron update. Manual recovery remains verified;
-automatic dispatch remains unresolved. The next recovery step is to explicitly
-disable and re-enable the affected workflows, then verify a scheduled run.
-That step requires a signed-in repository-owner session.
+automatic dispatch remains unresolved. Between 04:33 and 04:35 UTC, all four
+workflows were explicitly disabled and re-enabled through the repository-owner
+session. GitHub confirmed each enable operation. A new scheduled run is still
+required to verify automatic dispatch.
 
 - [Frequent Pipeline](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/47375983081)
   passed with `force=true` and `sync_only=true`. It selected `2027-2028`,
