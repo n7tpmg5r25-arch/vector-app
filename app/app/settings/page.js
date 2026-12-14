@@ -9,6 +9,8 @@ import Nav from '../components/Nav'
 import CohortCitation from '../components/CohortCitation'
 import DropdownMenu from '../components/DropdownMenu'
 
+const isLocalApp = process.env.NEXT_PUBLIC_VECTOR_DESKTOP === 'true'
+
 export default function SettingsPage() {
   const router = useRouter()
   const supabase = createBrowserClient()
@@ -340,7 +342,8 @@ export default function SettingsPage() {
               </button>
               <button
                 onClick={sendTestEmail}
-                disabled={testSending || !notifEmail.trim()}
+                disabled={isLocalApp || testSending || !notifEmail.trim()}
+                title={isLocalApp ? 'Test emails are available on the website.' : undefined}
                 style={{
                   padding: '10px 16px',
                   background: 'transparent',
@@ -348,14 +351,19 @@ export default function SettingsPage() {
                   borderRadius: 'var(--radius)',
                   fontSize: 13, fontWeight: 500,
                   color: 'var(--text-muted)',
-                  cursor: testSending ? 'wait' : 'pointer',
-                  opacity: (!notifEmail.trim() || testSending) ? 0.5 : 1,
+                  cursor: isLocalApp ? 'not-allowed' : testSending ? 'wait' : 'pointer',
+                  opacity: (isLocalApp || !notifEmail.trim() || testSending) ? 0.5 : 1,
                   transition: 'all 0.2s',
                 }}
               >
                 {testSending ? 'Sending...' : 'Send Test'}
               </button>
             </div>
+            {isLocalApp && (
+              <p style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                Scheduled emails still use your saved preferences. Sending a test email is available on the website.
+              </p>
+            )}
             {testResult && (
               <div style={{
                 marginTop: 8, padding: '8px 12px', borderRadius: 6, fontSize: 12,

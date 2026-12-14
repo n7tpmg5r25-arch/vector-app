@@ -69,6 +69,7 @@ export default function InstallPrompt() {
     // iOS Safari legacy property (matchMedia is unreliable on iOS for
     // PWAs added pre-iOS-16.4).
     const isStandalone =
+      process.env.NEXT_PUBLIC_VECTOR_DESKTOP === 'true' ||
       (typeof window.matchMedia === 'function' &&
         window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true

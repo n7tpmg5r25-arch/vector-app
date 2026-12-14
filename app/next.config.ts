@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: {
+    // Client controls use file exports instead of hosted subscriptions locally.
+    NEXT_PUBLIC_VECTOR_DESKTOP: process.env.VECTOR_DESKTOP_BUILD === 'true' ? 'true' : 'false',
+  },
+  // The personal Mac build includes its own loopback-only Node server.
+  // Ordinary web builds retain their existing output configuration.
+  ...(process.env.VECTOR_DESKTOP_BUILD === 'true' ? {
+    output: 'standalone' as const,
+    outputFileTracingRoot: __dirname,
+  } : {}),
   // T159 perf: tree-shake barrel imports so each route ships only the icons /
   // helpers it actually uses instead of the whole package. lucide-react is the
   // main beneficiary (hundreds of icons behind a single import).

@@ -46,6 +46,7 @@ export async function loadHearingsData(supabase, session, now = new Date()) {
         bills: bill,
         committee_name: meeting.committee_name,
         hearing_date: meeting.meeting_date,
+        hearing_time: meeting.meeting_time,
         location: meeting.location,
         session: meeting.session,
       })

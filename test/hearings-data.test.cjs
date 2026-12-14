@@ -48,7 +48,7 @@ test('a linked meeting bill becomes a scheduled hearing with the actual meeting 
   const data = await loadHearingsData(fakeDb({ meetings: [meeting()], bills: [historicalBill] }), session, now);
   assert.deepEqual(data.hearings, [{
     id: '7:2027-2028-HB-1001', bill_id: '2027-2028-HB-1001', bills: bill(),
-    committee_name: 'Education', hearing_date: '2027-01-12',
+    committee_name: 'Education', hearing_date: '2027-01-12', hearing_time: '10:00:00',
     location: 'Hearing Room A', session,
   }]);
   assert.equal(data.hearings[0].tvw_link, undefined);

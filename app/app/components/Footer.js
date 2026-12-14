@@ -252,10 +252,12 @@ export default function Footer() {
               <Link href="/methodology" style={linkStyle}>
                 Methodology
               </Link>
-              {' · '}
-              <Link href="/install" style={linkStyle}>
-                Install
-              </Link>
+              {process.env.NEXT_PUBLIC_VECTOR_DESKTOP !== 'true' && <>
+                {' · '}
+                <Link href="/install" style={linkStyle}>
+                  Install
+                </Link>
+              </>}
             </span>
             {rightSlot && <span>{rightSlot}</span>}
           </div>

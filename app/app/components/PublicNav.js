@@ -61,7 +61,7 @@ export default function PublicNav() {
       </div>
 
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
-        <NavLink href="/install">Install</NavLink>
+        {process.env.NEXT_PUBLIC_VECTOR_DESKTOP !== 'true' && <NavLink href="/install">Install</NavLink>}
 
         <Link
           href="/login"

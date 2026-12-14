@@ -429,7 +429,7 @@ function PublicBody({ onClose }) {
       <DrawerLink href="/disclaimers" onClose={onClose}>Disclaimers</DrawerLink>
       <DrawerLink href="/roadmap" onClose={onClose}>Roadmap</DrawerLink>
       <DrawerLink href="/methodology" onClose={onClose}>Methodology</DrawerLink>
-      <DrawerLink href="/install" onClose={onClose}>Install</DrawerLink>
+      {process.env.NEXT_PUBLIC_VECTOR_DESKTOP !== 'true' && <DrawerLink href="/install" onClose={onClose}>Install</DrawerLink>}
     </nav>
   )
 }
@@ -440,7 +440,9 @@ function PublicBody({ onClose }) {
    profile-name lift deferred to Phase 6 per Thread 55 spec).
    ──────────────────────────────────────────────────────────────────── */
 function AuthedBody({ user, role, watchlistCount, teamSlug, onSignOut }) {
-  const showAdmin = isAdmin(user)
+  // Team administration requires server credentials that are not distributed
+  // with the personal Mac app. Personal data features still use normal auth.
+  const showAdmin = isAdmin(user) && process.env.NEXT_PUBLIC_VECTOR_DESKTOP !== 'true'
   const roleLabel = role === 'client' ? 'TEAM' : 'EARLY ACCESS'
   const email = user?.email || '—'
   const [session, setSession] = useSession()
@@ -600,7 +602,7 @@ function AuthedBody({ user, role, watchlistCount, teamSlug, onSignOut }) {
       <DrawerLink href="/disclaimers" onClose={() => {}}>Disclaimers</DrawerLink>
       <DrawerLink href="/roadmap" onClose={() => {}}>Roadmap</DrawerLink>
       <DrawerLink href="/methodology" onClose={() => {}}>Methodology</DrawerLink>
-      <DrawerLink href="/install" onClose={() => {}}>Install</DrawerLink>
+      {process.env.NEXT_PUBLIC_VECTOR_DESKTOP !== 'true' && <DrawerLink href="/install" onClose={() => {}}>Install</DrawerLink>}
 
       {/* Spacer pushes the Settings + Sign Out block to the drawer footer
           (LinkedIn-style; Thread 58.5 / 2026-05-01). */}

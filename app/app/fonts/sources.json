@@ -1,0 +1,57 @@
+{
+  "repository": "https://github.com/google/fonts",
+  "commit": "4662aa00aa3cbe69de11428b65ead922c2ab9683",
+  "conversion": "fontTools 4.60.2 + Brotli 1.2.1; WOFF2 compression only, no subsetting or outline changes",
+  "fonts": [
+    {
+      "file": "karla-normal.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/karla/Karla%5Bwght%5D.ttf",
+      "sourceSHA256": "ed3ca4cd9bdd899c543927c30bf5ff50706b24b3f2b7328e64b25f7d2a9d23dc",
+      "sha256": "32a2d14317968aaf03a5cfbff73a6fc4307fc18db9531cf5a77a5af8dcbc44f3",
+      "bytes": 47592,
+      "characters": 393,
+      "weight": 400,
+      "axes": {
+        "wght": [
+          200.0,
+          800.0
+        ]
+      }
+    },
+    {
+      "file": "playfair-display-normal.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+      "sourceSHA256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
+      "sha256": "4297e9ec39f1b8157623d048fb99eab03c90e482669599e8fc662ee178994c49",
+      "bytes": 106440,
+      "characters": 659,
+      "weight": 400,
+      "axes": {
+        "wght": [
+          400.0,
+          900.0
+        ]
+      }
+    },
+    {
+      "file": "dm-mono-400.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmmono/DMMono-Regular.ttf",
+      "sourceSHA256": "55b4c98f123daebb3ed27947ba47b2af00554fc6284d639a540bcef5e6258ad2",
+      "sha256": "8bf6fa1c275a47b29bcff0f49d430e64e556becf80c7b26b9bfcdcafc6e5cc60",
+      "bytes": 20656,
+      "characters": 381,
+      "weight": 400,
+      "axes": {}
+    },
+    {
+      "file": "dm-mono-500.woff2",
+      "source": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmmono/DMMono-Medium.ttf",
+      "sourceSHA256": "fd327daf461db87b44a87def475d251bf03b997f7c07d9680592d75dbbfaad0b",
+      "sha256": "fc14c1295b7a791159854809e0ae0a5a9a2d165729b96e3f7e3ac51a6fe4e7e3",
+      "bytes": 20812,
+      "characters": 381,
+      "weight": 500,
+      "axes": {}
+    }
+  ]
+}

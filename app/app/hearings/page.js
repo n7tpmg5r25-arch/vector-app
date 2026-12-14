@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createBrowserClient } from '../../lib/supabase'
 import { watchlistStore } from '../../lib/watchlist-store'
 import { loadHearingsData, selectScheduledHearings, formatHearingDate } from '../../lib/hearings-data.mjs'
+import { createHearingsCalendar, downloadCalendarFile } from '../../lib/calendar-export.mjs'
 import { isInterimPeriod, getNextBiennium, getCurrentBiennium, formatSessionDate } from '../../lib/session-config'
 import { useSession } from '../../lib/useSession'
 import { useViewer } from '../../lib/viewer-capabilities'
@@ -14,6 +15,8 @@ import ScoreBadge from '../components/ScoreBadge'
 import VectorLoader from '../components/VectorLoader'
 import LoadErrorCard from '../components/LoadErrorCard'
 import { Bookmark, Calendar, Check } from 'lucide-react'
+
+const LOCAL_CALENDAR_EXPORT = process.env.NEXT_PUBLIC_VECTOR_DESKTOP === 'true'
 
 export default function HearingsPage() {
   const router = useRouter()
@@ -36,6 +39,8 @@ export default function HearingsPage() {
   const [chamber, setChamber]       = useState('All')
   const [view, setView]             = useState('upcoming')
   const [calCopied, setCalCopied]   = useState(false)
+  const [calendarExporting, setCalendarExporting] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
   const isInterim = isInterimPeriod()
 
   useEffect(() => {
@@ -85,6 +90,25 @@ export default function HearingsPage() {
   const allCount = new Set([...allHearings, ...scheduledHearings].map(h => h.bill_id)).size
   const watchedCount = new Set([...watchedHearings, ...watchedScheduledHearings].map(h => h.bill_id)).size
 
+  function exportCalendar() {
+    setCalendarError('')
+    setCalendarExporting(true)
+    try {
+      const calendar = createHearingsCalendar(displayHearings, {
+        session: SESSION, calendarName: `Vector WA — ${SESSION} Hearings`,
+      })
+      if (!calendar.eventCount) {
+        setCalendarError('No upcoming scheduled hearings match these filters.')
+        return
+      }
+      downloadCalendarFile(calendar.content, `Vector_WA_Hearings_${SESSION}.ics`)
+    } catch (error) {
+      setCalendarError(error.message || 'Could not export the calendar. Refresh the page and try again.')
+    } finally {
+      setCalendarExporting(false)
+    }
+  }
+
   return (
     <div style={{ paddingBottom: 20, fontFamily: 'var(--font-body)' }}>
       {/* Phase 12 Batch 6 — PublicNav for anon when flag is on */}
@@ -100,13 +124,16 @@ export default function HearingsPage() {
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--teal)', textShadow: '0 0 16px rgba(184,151,90,0.2)' }}>
             Hearings
           </h1>
-          {/* Phase 12 Batch 6 — Subscribe requires an auth session token to
-              sign the webcal:// URL. Hidden from anon visitors entirely. */}
-          {user && (
-            <a
-              href="#"
+          {/* The personal app exports a snapshot; a local webcal subscription
+              would stop working when the app closes. Web subscriptions stay registered-only. */}
+          {(user || LOCAL_CALENDAR_EXPORT) && (
+            <button
+              type="button"
+              disabled={LOCAL_CALENDAR_EXPORT && (loading || loadError || calendarExporting)}
+              title={LOCAL_CALENDAR_EXPORT ? 'Save the filtered upcoming hearings as a calendar file. Export again when schedules change.' : undefined}
               onClick={async (e) => {
                 e.preventDefault()
+                if (LOCAL_CALENDAR_EXPORT) { exportCalendar(); return }
                 const { data: { session: sess } } = await supabase.auth.getSession()
                 if (!sess?.access_token) { alert('Please log in to subscribe.'); return }
                 const base = window.location.origin
@@ -124,13 +151,14 @@ export default function HearingsPage() {
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
-              Subscribe
-            </a>
+              {LOCAL_CALENDAR_EXPORT ? (calendarExporting ? 'Exporting…' : 'Export calendar') : 'Subscribe'}
+            </button>
           )}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
           Committee schedules · WA Legislature
         </div>
+        {calendarError && <div role="alert" style={{ fontSize: 12, color: 'var(--gold)', marginBottom: 12 }}>{calendarError}</div>}
 
         {isInterim && (() => {
           const next = typeof window !== 'undefined' ? getNextBiennium() : null
