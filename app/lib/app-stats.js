@@ -17,7 +17,7 @@
  *    session calibration refresh — see Universal guardrails §G5.
  */
 
-import { getAllSessions } from './session-config'
+export const CALIBRATION_SESSIONS = Object.freeze(['2021-2022', '2023-2024', '2025-2026'])
 
 /**
  * Total LAW outcomes across the engine calibration cohort
@@ -33,7 +33,7 @@ export const CALIBRATION_LAW_FALLBACK = 2155
  * we also get a per-biennium breakdown for prose.
  *
  * @param {import('@supabase/supabase-js').SupabaseClient} sb
- * @param {string[]} [sessions] — defaults to getAllSessions() (newest first)
+ * @param {string[]} [sessions] — defaults to the three frozen calibration biennia
  * @returns {Promise<{
  *   total: number,
  *   bySession: Record<string, number>,
@@ -43,7 +43,7 @@ export const CALIBRATION_LAW_FALLBACK = 2155
  * }>}
  */
 export async function fetchTotalScoredBills(sb, sessions) {
-  const list = sessions && sessions.length ? sessions : getAllSessions()
+  const list = sessions && sessions.length ? sessions : CALIBRATION_SESSIONS
 
   const results = await Promise.all(
     list.map(async (session) => {
@@ -70,6 +70,46 @@ export async function fetchTotalScoredBills(sb, sessions) {
   const biennia = Object.keys(bySession).sort()
 
   return { total, bySession, biennia, computedAt: new Date(), ok }
+}
+
+/** Category averages for the viewed session, over scored bills only.
+ *  The legacy interim_intelligence view has no session column. Page the public
+ *  bill rows so a full biennium is not silently truncated at the API row cap.
+ *  A failed page invalidates the entire result rather than displaying a partial
+ *  average. Return the same data/error shape as the other dashboard queries. */
+export async function fetchSessionIssueHeat(sb, session) {
+  const pageSize = 1000
+  const categories = new Map()
+  try {
+    if (!/^\d{4}-\d{4}$/.test(session || '')) throw new Error('A session is required for issue heat.')
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb.from('bills')
+        .select('category, final_score')
+        .eq('session', session)
+        .eq('legislation_type', 'bill')
+        .not('final_score', 'is', null)
+        .not('category', 'is', null)
+        .neq('category', 'Other')
+        .order('bill_id', { ascending: true })
+        .range(offset, offset + pageSize - 1)
+      if (error) throw error
+      if (!Array.isArray(data)) throw new Error('Issue heat data is unavailable.')
+      for (const bill of data) {
+        if (!bill.category || bill.category === 'Other' || !Number.isFinite(bill.final_score)) continue
+        const category = categories.get(bill.category) || { category: bill.category, total_bills: 0, total_score: 0 }
+        category.total_bills += 1
+        category.total_score += bill.final_score
+        categories.set(bill.category, category)
+      }
+      if (data.length < pageSize) break
+    }
+    const data = [...categories.values()]
+      .map(({ category, total_bills, total_score }) => ({ category, total_bills, avg_score: total_score / total_bills }))
+      .sort((a, b) => b.avg_score - a.avg_score || a.category.localeCompare(b.category))
+    return { data, error: null }
+  } catch (error) {
+    return { data: null, error }
+  }
 }
 
 /**

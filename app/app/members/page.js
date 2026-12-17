@@ -19,6 +19,8 @@ import { ArrowUpRight, Printer, Phone, Mail } from 'lucide-react'
 import MemberBioSection from '../components/MemberBioSection'
 import { downloadPdf } from '../../lib/share-pdf'
 import { confirmExport } from '../../lib/export-ack'
+import { sessionRoster, mergeMemberStats, memberSeats } from '../../lib/session-roster.cjs'
+import LoadErrorCard from '../components/LoadErrorCard'
 
 // Thread 22: procedural shelves to filter out of the "Top committees"
 // readout on the Overview tab. Mirrors the same filter pattern used in
@@ -57,6 +59,12 @@ function MembersContent() {
   const [selectedMember, setSelected] = useState(null)
   const [memberBills, setMemberBills] = useState([])
   const [loading, setLoading]         = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [detailErrors, setDetailErrors] = useState({})
+  const detailRequest = useRef(0)
+  function reportDetailError(section, request) {
+    if (request === detailRequest.current) setDetailErrors(errors => ({ ...errors, [section]: true }))
+  }
   const [billsLoading, setBillsLoading] = useState(false)
   // Thread 11: voting record for selectedMember (display-only, G5 frozen-engine).
   // Thread 11.1: surname-match fallback dropped — we now look up member_id
@@ -105,8 +113,14 @@ function MembersContent() {
   // T128: heroNameRef + stickyName removed — full-hero sticky replaces condensed bar
 
   useEffect(() => {
+    let cancelled = false
+    closeDetail()
+    setMembers([])
     async function load() {
       setLoading(true)
+      setLoadError(false)
+      setHasActiveSignal(false)
+      try {
       const isAll = showAllSessions
 
       // Thread 69 (2026-05-04): server-side aggregation via v_member_stats_by_session.
@@ -131,18 +145,24 @@ function MembersContent() {
 
       let rows = []
       if (isAll) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('v_member_stats_by_session')
           .select(baseSelect)
           .in('session', SESSIONS)
+        if (error) throw error
         rows = data || []
       } else {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('v_member_stats_by_session')
           .select(baseSelect)
           .eq('session', selectedSession)
+        if (error) throw error
         rows = data || []
       }
+
+      if (cancelled) return
+      if (!isAll) rows = mergeMemberStats(rows, selectedSession)
+      else if (SESSIONS.includes('2027-2028')) rows = [...rows.filter(r => r.session !== '2027-2028'), ...mergeMemberStats(rows.filter(r => r.session === '2027-2028'), '2027-2028')].sort((a, b) => a.session.localeCompare(b.session))
 
       if (!rows.length) { setMembers([]); setLoading(false); return }
 
@@ -162,6 +182,7 @@ function MembersContent() {
       let list
       if (!isAll) {
         list = filteredRows.map(r => ({
+          ...r,
           name: r.name,
           party: r.party || '?',
           chamber: r.chamber || '?',
@@ -225,6 +246,7 @@ function MembersContent() {
           if (r.district) m.district = r.district
           if (r.phone) m.phone = r.phone
           if (r.email) m.email = r.email
+          if (r.election) m.election = r.election
           // Weighted avg across biennia: sum(avg_i * bills_i) / sum(bills_i)
           m.avg_score_weighted_sum += (r.avg_score || 0) * (r.bill_count || 0)
           m.bySession[r.session] = {
@@ -253,59 +275,54 @@ function MembersContent() {
       // appointed) get margin_pct = null and are rendered neutral. Display-only.
       const memberIds = list.map(m => m.member_id).filter(Boolean)
       if (memberIds.length) {
-        const { data: elec } = await supabase
+        const { data: elec, error: electionError } = await supabase
           .from('legislator_elections')
           .select('member_id, election_year, margin_pct, unopposed')
           .in('member_id', memberIds)
           .order('election_year', { ascending: false })
+        if (cancelled) return
+        if (electionError) throw electionError
         const latestByMember = {}
         for (const e of (elec || [])) {
           if (e.member_id in latestByMember) continue // first seen = most recent
           latestByMember[e.member_id] = e
         }
         list.forEach(m => {
-          const e = m.member_id ? latestByMember[m.member_id] : null
+          const e = m.election || (m.member_id ? latestByMember[m.member_id] : null)
           if (!e) { m.margin_pct = null; m.unopposed = false; return }
           m.unopposed = !!e.unopposed
           m.margin_pct = e.unopposed ? 100 : (e.margin_pct ?? null)
         })
       }
 
-      setMembers(list)
-      setLoading(false)
+      if (!cancelled) setMembers(list)
+      } catch (error) {
+        console.error('Member roster load failed:', error.message)
+        if (!cancelled) { setLoadError(true); setMembers([]) }
+      } finally { if (!cancelled) setLoading(false) }
     }
     load()
+    return () => { cancelled = true; detailRequest.current++ }
   }, [selectedSession, showAllSessions])
 
-  const loadMemberBills = useCallback(async (name) => {
+  const loadMemberBills = useCallback(async (name, request) => {
     setBillsLoading(true)
-    const isAll = showAllSessions
-    // T127: added `category` to SELECT so HIGH-tier category grouping works correctly
     const billSelect = 'bill_id, bill_number, title, final_score, stage, chamber, committee_name, committee_passed, has_public_hearing, bipartisan, hearing_date, status, confidence_label, session, outcome_passed_law, category'
-    if (isAll) {
-      let allData = []
-      for (const s of SESSIONS) {
-        const { data } = await supabase
-          .from('bills')
-          .select(billSelect)
-          .eq('session', s)
-          .eq('prime_sponsor', name)
+    try {
+      const results = await Promise.all((showAllSessions ? SESSIONS : [selectedSession]).map(session =>
+        supabase.from('bills').select(billSelect)
+          .eq('session', session).eq('prime_sponsor', name)
           .order('final_score', { ascending: false })
-        if (data) allData = allData.concat(data)
-      }
-      allData.sort((a, b) => (b.final_score || 0) - (a.final_score || 0))
-      setMemberBills(allData)
-    } else {
-      const { data } = await supabase
-        .from('bills')
-        .select(billSelect)
-        .eq('session', selectedSession)
-        .eq('prime_sponsor', name)
-        .order('final_score', { ascending: false })
-      setMemberBills(data || [])
+      ))
+      if (request !== detailRequest.current) return
+      for (const result of results) if (result.error) throw result.error
+      setMemberBills(results.flatMap(result => result.data || []).sort((a, b) => (b.final_score || 0) - (a.final_score || 0)))
+    } catch {
+      reportDetailError('bills', request)
+    } finally {
+      if (request === detailRequest.current) setBillsLoading(false)
     }
-    setBillsLoading(false)
-  }, [supabase, selectedSession])
+  }, [supabase, selectedSession, showAllSessions])
 
   /* ── Thread 11.1: Voting record loader ───────────────────
    * Identity model on /members is full-name-keyed (`prime_sponsor` in
@@ -317,12 +334,8 @@ function MembersContent() {
    * Display-only (G5 frozen-engine): scoreBill() / extractFeatures()
    * are not imported, called, or referenced.
    *
-   * Behavior on miss: members not in legislator_party_history (newly
-   * seated, very recent appointment, or roster-sync hasn't run yet)
-   * fall back to surname-only match, gated on a chamber filter, with
-   * party left null per row. This keeps the UI defensible while a
-   * roster sync run is pending — never lumps two same-surname members
-   * together because the chamber check still fences out the wrong one.
+   * A missing stable identity is reported as unavailable. Surnames alone
+   * cannot safely identify a legislator's voting record.
    */
   // Hotfix 2026-04-26: rewritten to avoid Supabase's 1000-row cap.
   // Previous approach queried member_votes.eq('member_id', id) which hit
@@ -336,7 +349,7 @@ function MembersContent() {
   // Diagnostic confirmed: bills/session = 3,411 rows for 2025-2026 alone,
   // member_votes/member > 1,000 for nearly all members. See plan doc
   // §Thread 18 "Member voting record empty for everyone" hotfix notes.
-  const loadMemberVotes = useCallback(async (m) => {
+  const loadMemberVotes = useCallback(async (m, request) => {
     setVotesLoading(true)
     setMemberVotes([])
     setPartyBucketsByRcId({})
@@ -366,16 +379,16 @@ function MembersContent() {
           .limit(1),
         rollsQ,
       ])
-      if (rosterRes.error) console.warn('loadMemberVotes: roster lookup failed', rosterRes.error)
-      if (rollsRes.error) console.warn('loadMemberVotes: roll_calls+bills lookup failed', rollsRes.error)
+      if (request !== detailRequest.current) return
+      if (rosterRes.error && !m.member_id) throw rosterRes.error
+      if (rollsRes.error) throw rollsRes.error
       const rosterRow = rosterRes.data && rosterRes.data.length > 0 ? rosterRes.data[0] : null
-      const memberId  = rosterRow?.member_id || null
+      const memberId  = m.member_id || rosterRow?.member_id || null
       const rolls = rollsRes.data
       if (!rolls || rolls.length === 0) return
 
       // ── Step 3: this member's votes on JUST those 100 roll_calls. ──
-      // memberId path is the happy case; surname path is a v1 fallback for
-      // legislators not yet in legislator_party_history.
+      // Only a stable member ID can establish whose vote this is.
       const rollIds = rolls.map(r => r.id)
       let votesQ = supabase
         .from('member_votes')
@@ -384,12 +397,11 @@ function MembersContent() {
       if (memberId) {
         votesQ = votesQ.eq('member_id', memberId)
       } else {
-        // bills.prime_sponsor format is "First Last" (e.g. "Jake Fey").
-        const lastName = m.name.trim().split(/\s+/).pop()
-        votesQ = votesQ.eq('member_name', lastName)
+        throw new Error('No stable identity is available for this voting record.')
       }
       const { data: rawVotes, error: votesErr } = await votesQ
-      if (votesErr) console.warn('loadMemberVotes: member_votes lookup failed', votesErr)
+      if (request !== detailRequest.current) return
+      if (votesErr) throw votesErr
       if (!rawVotes || rawVotes.length === 0) return
 
       // ── Step 4: stitch. Bill metadata is embedded on each roll. ──
@@ -426,15 +438,17 @@ function MembersContent() {
       // One additional fetch over the same 100 roll calls — pull every D/R
       // member's vote (not just this member's), aggregate in JS into
       // {[rcId]: {yesD, yesR, noD, noR}}. Stays well under Supabase's 1000-row
-      // cap because we're scoped to ≤100 rcIds × ~150 members. Display-only.
+      // cap by batching eight roll calls at a time. Display-only.
       try {
-        const { data: allMv, error: pbErr } = await supabase
-          .from('member_votes')
-          .select('roll_call_id, vote, party')
-          .in('roll_call_id', rollIds)
-          .in('party', ['D', 'R'])
-          .in('vote', ['YEA', 'NAY'])
-        if (pbErr) console.warn('loadMemberVotes: party-split lookup failed', pbErr)
+        const allMv = []
+        for (let offset = 0; offset < rollIds.length; offset += 8) {
+          const { data, error } = await supabase.from('member_votes')
+            .select('roll_call_id, vote, party').in('roll_call_id', rollIds.slice(offset, offset + 8))
+            .in('party', ['D', 'R']).in('vote', ['YEA', 'NAY'])
+          if (request !== detailRequest.current) return
+          if (error) throw error
+          allMv.push(...(data || []))
+        }
         const buckets = {}
         for (const r of (allMv || [])) {
           if (!buckets[r.roll_call_id]) {
@@ -448,55 +462,72 @@ function MembersContent() {
         }
         setPartyBucketsByRcId(buckets)
       } catch (pbThrow) {
-        console.error('loadMemberVotes: party-split aggregation threw', pbThrow)
+        reportDetailError('voting pattern', request)
       }
     } catch (err) {
-      console.error('loadMemberVotes threw', err)
+      reportDetailError('votes', request)
     } finally {
-      setVotesLoading(false)
+      if (request === detailRequest.current) setVotesLoading(false)
+    }
+  }, [supabase, selectedSession, showAllSessions])
+
+  const loadMemberCommittees = useCallback(async (m, request) => {
+    setMemberCommittees(null)
+    if (!m?.member_id) { setMemberCommittees([]); return }
+    if (sessionRoster(selectedSession)) { setMemberCommittees(memberSeats(m.member_id, selectedSession)); return }
+    try {
+      const { data, error } = await supabase
+        .from('legislator_committee_seats')
+        .select('committee_name, role')
+        .eq('session', selectedSession)
+        .eq('member_id', String(m.member_id))
+        .order('committee_name')
+      if (request !== detailRequest.current) return
+      if (error) throw error
+      setMemberCommittees(data || [])
+    } catch {
+      reportDetailError('committees', request)
     }
   }, [supabase, selectedSession])
 
-  const loadMemberCommittees = useCallback(async (m) => {
-    setMemberCommittees(null)
-    if (!m?.member_id) { setMemberCommittees([]); return }
-    const { data, error } = await supabase
-      .from('legislator_committee_seats')
-      .select('committee_name, role')
-      .eq('session', selectedSession)
-      .eq('member_id', String(m.member_id))
-      .order('committee_name')
-    if (error) { console.warn('loadMemberCommittees:', error.message); setMemberCommittees([]); return }
-    setMemberCommittees(data || [])
-  }, [supabase, selectedSession])
-
   function selectMember(m) {
+    const request = ++detailRequest.current
     setSelected(m)
-    setActiveTab('overview')  // Thread 22: each open lands on Overview
-    setMemberBio(null)        // Thread 113: clear previous member's bio
-    setMemberElections(null)  // T126: clear previous election data
-    setBioLoading(false)      // T135: reset before conditional set below
-    loadMemberBills(m.name)
-    loadMemberVotes(m)
-    loadMemberCommittees(m)  // Thread 124: real seat membership data
-    // Thread 113: fetch bio data from legislator_bios
-    // T127: added leadership_role to select
+    setDetailErrors({})
+    setActiveTab('overview')
+    setMemberBills([])
+    setMemberBio(null)
+    setMemberElections(null)
+    setBioLoading(false)
+    loadMemberBills(m.name, request)
+    loadMemberVotes(m, request)
+    loadMemberCommittees(m, request)
     if (m.member_id) {
       setBioLoading(true)
-      supabase
+      Promise.resolve(supabase
         .from('legislator_bios')
         .select('bio_summary, education, occupation, family, first_elected_year, priorities, caucus_url, leadership_role')
         .eq('member_id', m.member_id)
-        .maybeSingle()
-        .then(({ data }) => { setMemberBio(data || null); setBioLoading(false) })
-      // T126: fetch election results for electoral margin display
-      supabase
+        .maybeSingle())
+        .then(({ data, error }) => {
+          if (request !== detailRequest.current) return
+          if (error) throw error
+          setMemberBio(data ? { ...data, leadership_role: sessionRoster(selectedSession) ? null : data.leadership_role } : null)
+        })
+        .catch(() => reportDetailError('profile', request))
+        .finally(() => { if (request === detailRequest.current) setBioLoading(false) })
+      Promise.resolve(supabase
         .from('legislator_elections')
         .select('election_year, vote_pct, margin_pct, opponent_name, total_votes, unopposed')
         .eq('member_id', m.member_id)
         .order('election_year', { ascending: false })
-        .limit(3)
-        .then(({ data }) => setMemberElections(data || []))
+        .limit(3))
+        .then(({ data, error }) => {
+          if (request !== detailRequest.current) return
+          if (error) throw error
+          setMemberElections(m.election ? [m.election, ...(data || []).filter(e => e.election_year !== m.election.election_year)] : data || [])
+        })
+        .catch(() => reportDetailError('elections', request))
     } else {
       setMemberElections([])
     }
@@ -505,6 +536,8 @@ function MembersContent() {
   // because the detail is a state-toggle on the same /members route — there
   // is no separate URL to back-navigate from. Keeps the existing UX.
   function closeDetail() {
+    detailRequest.current++
+    setDetailErrors({})
     setSelected(null)
     setMemberBills([])
     setMemberVotes([])
@@ -515,9 +548,8 @@ function MembersContent() {
     setMemberElections(null)  // T126
     setActiveTab('overview')
   }
-  // Note: no useEffect to refetch on selectedSession change — the list-view
-  // select that owns selectedSession also calls setSelected(null), so a
-  // member is never open while the session filter changes.
+  // The roster effect closes detail and invalidates pending loads on any
+  // session change, including changes made through the global drawer.
 
   // Thread 12.2: deep-link handler. Once `incomingName` is present and
   // members have loaded, pre-fill the search query and auto-select on
@@ -899,7 +931,7 @@ function MembersContent() {
             return (
               <>
                 {/* ── Tier 1: Profile / Bio — identity first for lobbyist UX ── */}
-                {bioLoading ? (
+                {detailErrors.profile ? <LoadErrorCard label="this member’s profile" /> : bioLoading ? (
                   <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '14px' }}>
                     <VectorLoader label="Loading profile…" size="sm" />
                   </div>
@@ -910,34 +942,38 @@ function MembersContent() {
                 {/* ── Tier 1: Committee Memberships ── */}
                 <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '12px 14px' }}>
                   <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: 8 }}>
-                    Committee Memberships
+                    {sessionRoster(selectedSession) ? 'Announced Committee Assignments' : 'Committee Memberships'}
                   </div>
-                  {memberCommittees === null ? (
+                  {detailErrors.committees ? <LoadErrorCard label="this member’s committees" /> : memberCommittees === null ? (
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading…</div>
                   ) : memberCommittees.length === 0 ? (
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
                       {selectedMember.member_id
-                        ? `No seat data for ${selectedSession}`
+                        ? (sessionRoster(selectedSession) ? 'Assignments not yet published in the reviewed caucus lists.' : `No seat data for ${selectedSession}`)
                         : 'Seat data not available for this member'}
                     </div>
                   ) : (
                     <>
                       <div style={{ fontSize: 9, color: 'var(--text-faint)', marginBottom: 8 }}>
-                        {selectedSession} · {memberCommittees.length} committee{memberCommittees.length === 1 ? '' : 's'}
+                        {selectedSession} · {memberCommittees.length} committee{memberCommittees.length === 1 ? '' : 's'}{sessionRoster(selectedSession) ? ' · partial announcements' : ''}
                       </div>
                       {memberCommittees.map((seat, i) => (
                         <div key={seat.committee_name} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border)' }}>
                           <span style={{ fontSize: 12, flex: 1, color: seat.role === 'chair' ? 'var(--teal)' : 'var(--text-primary)' }}>
                             {seat.committee_name}
                           </span>
-                          {seat.role === 'chair' && (
-                            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--teal)', letterSpacing: '0.08em', padding: '2px 6px', background: 'rgba(184,151,90,0.1)', borderRadius: 4 }}>CHAIR</span>
+                          {seat.role !== 'member' && (
+                            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--teal)', letterSpacing: '0.08em', padding: '2px 6px', background: 'rgba(184,151,90,0.1)', borderRadius: 4 }}>{seat.title || seat.role.replaceAll('_', ' ')}</span>
                           )}
                         </div>
                       ))}
                     </>
                   )}
                 </div>
+
+                {detailErrors.bills && <LoadErrorCard label="this member’s bills" />}
+                {(detailErrors.votes || detailErrors['voting pattern']) && <LoadErrorCard label="this member’s voting pattern" />}
+                {detailErrors.elections && <LoadErrorCard label="this member’s elections" />}
 
                 {/* ── Outcome funnel — elevated under bio/committees per ER-B4 (A9).
                     A member's current ability to move policy is the top lobbyist
@@ -1157,7 +1193,7 @@ function MembersContent() {
                 count={memberVotes.length}
                 showScopeStamp
               />
-              {votesLoading ? (
+              {detailErrors.votes ? <LoadErrorCard label="this member’s voting record" /> : votesLoading ? (
                 <VectorLoader label="Loading record…" size="sm" />
               ) : (
                 <VoteHistoryTable
@@ -1180,7 +1216,7 @@ function MembersContent() {
                 Sponsored Bills · {showAllSessions ? 'All Sessions' : selectedSession}
               </div>
 
-              {billsLoading ? (
+              {detailErrors.bills ? <LoadErrorCard label="this member’s bills" /> : billsLoading ? (
                 <VectorLoader label="Loading sponsored bills" size="sm" />
               ) : memberBills.map((bill, idx) => (
                 <Link
@@ -1226,6 +1262,8 @@ function MembersContent() {
     )
   }
 
+  if (loadError) return <LoadErrorCard label="the member roster" style={{ margin: 20 }} />
+
   // ── MEMBERS LIST VIEW ────────────────────────────────
   return (
     <div style={{ paddingBottom: 20, fontFamily: 'var(--font-body)' }}>
@@ -1246,7 +1284,7 @@ function MembersContent() {
               Career View toggle is members-specific — aggregates all biennia. */}
           <button
             type="button"
-            onClick={() => { setShowAllSessions(s => !s); setSelected(null); setMemberBills([]) }}
+            onClick={() => { closeDetail(); setShowAllSessions(s => !s) }}
             style={{
               background: showAllSessions ? 'rgba(184,151,90,0.12)' : 'transparent',
               border: `1px solid ${showAllSessions ? 'rgba(184,151,90,0.50)' : 'var(--border)'}`,
@@ -1271,6 +1309,7 @@ function MembersContent() {
                 49 districts × 3 seats). Without: "{N} legislators" (the full
                 historical sponsor roster, including any mid-biennium replacements). */}
             {filtered.length} {hasActiveSignal ? 'active legislators' : 'legislators'} · {showAllSessions ? 'Career View' : (selectedSession || getCurrentSession())}
+            {!showAllSessions && sessionRoster(selectedSession) && <div style={{ marginTop: 6, lineHeight: 1.5 }}>Incoming roster · verified December 16, 2026. Includes members with no filed bills. <a href={sessionRoster(selectedSession).sources.roster} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--teal)' }}>Official source</a></div>}
           </div>
           <div style={{ display: 'flex', gap: 2, background: 'var(--bg-card)', borderRadius: 8, border: '1px solid var(--border)', padding: 2 }}>
             {[
@@ -1457,7 +1496,7 @@ function MembersContent() {
                         <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', width: 14, textAlign: 'right' }}>{i + 1}</span>
                         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', flex: 1 }}>
                           {m.name}
-                          {m.is_chair && <span style={{ fontSize: 9, marginLeft: 5, padding: '1px 4px', background: 'var(--gold-pale)', color: 'var(--gold)', borderRadius: 4, verticalAlign: 'middle' }}>CHAIR</span>}
+                          {m.is_chair && <span style={{ fontSize: 9, marginLeft: 5, padding: '1px 4px', background: 'var(--gold-pale)', color: 'var(--gold)', borderRadius: 4, verticalAlign: 'middle' }}>{seat.title || seat.role.replaceAll('_', ' ')}</span>}
                         </span>
                         <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: text, fontWeight: 700 }}>{m._metric == null ? '—' : m._metric}</span>
                         <span style={{ fontSize: 9, color: 'var(--text-faint)' }}>{lensDetail(m)}</span>

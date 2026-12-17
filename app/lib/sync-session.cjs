@@ -3,7 +3,8 @@ const calendar = require('./session-calendar.json');
 
 function resolveSyncSession(env = process.env, now = new Date()) {
   if (!Number.isFinite(now.getTime())) throw new Error('Invalid sync date');
-  const current = [...calendar].reverse().find(b => now >= new Date(b.prefilingOpens || b.start)) || calendar[0];
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  const current = [...calendar].reverse().find(b => today >= (b.prefilingOpens || b.start)) || calendar[0];
   const biennium = env.CURRENT_BIENNIUM || `${current.session.slice(0, 4)}-${current.session.slice(-2)}`;
   if (!/^\d{4}-\d{2}$/.test(biennium)) throw new Error('CURRENT_BIENNIUM must be YYYY-YY');
   const startYear = Number(biennium.slice(0, 4));
@@ -19,7 +20,7 @@ function resolveSyncSession(env = process.env, now = new Date()) {
   }
   const entry = calendar.find(b => b.session === session);
   // Unknown future calendars must be reviewed instead of silently syncing old data.
-  if (!env.CURRENT_BIENNIUM && now >= new Date(`${endYear}-12-01`)) {
+  if (!env.CURRENT_BIENNIUM && !calendar.some(b => Number(b.session.slice(0, 4)) === endYear + 1) && now >= new Date(`${endYear}-12-01`)) {
     throw new Error('Session calendar needs the next biennium before prefiling opens');
   }
   return {
@@ -33,7 +34,7 @@ function pipelineContext(now = new Date(), { force = false, nightly = false } = 
   const context = resolveSyncSession({}, now);
   const dates = context.calendar;
   if (!dates) throw new Error(`No pipeline calendar for ${context.year}`);
-  const today = now.toISOString().slice(0, 10);
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   const period = today < dates.start ? 'pre_filing' : today <= dates.end ? 'session' : 'interim';
   const cadence = period === 'interim' ? 'every4h' : 'hourly';
   const hour = now.getUTCHours();

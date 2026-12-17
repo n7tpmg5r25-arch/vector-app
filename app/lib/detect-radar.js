@@ -84,21 +84,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 // shape here — NOT the short 'CURRENT_BIENNIUM' env value ('2025-26') the
 // sync jobs pass to sync-v2.js. An optional RADAR_SESSION env can override
 // for testing against a historical session.
-const BIENNIUMS = [
-  { session: '2025-2026', start: '2025-01-13', prefilingOpens: null },
-  { session: '2027-2028', start: '2027-01-11', prefilingOpens: '2026-12-01' },
-];
-
-function getCurrentSession() {
-  const now = new Date();
-  for (let i = BIENNIUMS.length - 1; i >= 0; i--) {
-    const trigger = BIENNIUMS[i].prefilingOpens || BIENNIUMS[i].start;
-    if (now >= new Date(trigger)) return BIENNIUMS[i].session;
-  }
-  return BIENNIUMS[0].session;
-}
-
-const CURRENT_SESSION = process.env.RADAR_SESSION || getCurrentSession();
+const { resolveSyncSession } = require('./sync-session.cjs');
+const CURRENT_SESSION = process.env.RADAR_SESSION || resolveSyncSession().session;
 
 // Upper bound on rows pulled per term per run (ledger capture). The per-term
 // daily_cap separately bounds how many of those email immediately.

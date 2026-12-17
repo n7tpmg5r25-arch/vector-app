@@ -46,6 +46,7 @@
  * and every getTextWidth() call.
  */
 
+import { isPrefiledBill } from './bill-period.cjs'
 import jsPDF from 'jspdf'
 import {
   formatSessionDate,
@@ -104,6 +105,7 @@ function getBillTitle(bill) {
 
 /** Plain-English current-stage line. */
 function getStagePlainText(bill) {
+  if (isPrefiledBill(bill)) return 'Prefiled — awaiting the start of session'
   const s  = bill.stage || 1
   const ch = bill.chamber || 'House'
   const cm = bill.committee_name || ''

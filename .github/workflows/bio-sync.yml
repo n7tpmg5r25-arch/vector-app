@@ -21,6 +21,11 @@ jobs:
       - name: Install app dependencies
         working-directory: ./app
         run: npm ci
+      - name: Refresh session member roster
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node app/lib/sync-rosters.js
       - name: Run bio enrichment
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

@@ -46,6 +46,7 @@
  * every splitTextToSize() and getTextWidth() call.
  */
 
+import { isPrefiledBill } from './bill-period.cjs'
 import jsPDF from 'jspdf'
 import {
   isInterimPeriod, isPostBienniumClose, getCurrentBiennium, getNextBiennium,
@@ -99,6 +100,7 @@ function getBillTitle(bill) {
 }
 
 function getStagePlainText(bill) {
+  if (isPrefiledBill(bill)) return 'Prefiled — awaiting the start of session'
   const s = bill.stage || 1
   const chamber = bill.chamber || 'House'
   const cmte = bill.committee_name || ''

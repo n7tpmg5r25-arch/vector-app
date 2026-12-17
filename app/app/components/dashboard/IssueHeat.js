@@ -6,8 +6,8 @@
  * average lands in — Sage / Deep-Teal / Amber / Stone for HIGH / MOD / LOW /
  * VERY LOW (Brand Guide v1.2 §02, semantic-only; tier cuts 75 / 60 / 45 are
  * inlined to match ScoreBadge + DistributionBar without importing the PDF
- * module). Reads the interim_intelligence rows already loaded for the home, so
- * it works in session and during the interim alike. Trend arrows are deferred
+ * module). Averages scored bills from the session displayed below, so it
+ * works in session and during the interim alike. Trend arrows are deferred
  * (no category-average history yet).
  *
  * Props:
@@ -25,13 +25,16 @@ function tierColor(score) {
   return 'var(--stone)'
 }
 
-export default function IssueHeat({ categories = [] }) {
+export default function IssueHeat({ categories = [], session, loading = false, error = false }) {
   const rows = categories.slice(0, 3)
   return (
     <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '11px 13px' }}>
-      <div style={{ ...EYEBROW, marginBottom: 9 }}>Issue heat</div>
-      {rows.length === 0 ? (
-        <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>No category data yet.</div>
+      <div style={{ ...EYEBROW, marginBottom: 4 }}>Issue heat</div>
+      <div style={{ fontSize: 9, color: 'var(--text-muted)', marginBottom: 9 }}>{session} · scored bills</div>
+      {loading || error || rows.length === 0 ? (
+        <div role={error ? 'status' : undefined} style={{ fontSize: 11, color: 'var(--text-faint)' }}>
+          {loading ? 'Loading categories…' : error ? 'Category data unavailable.' : 'No scored categories yet.'}
+        </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
           {rows.map(cat => {

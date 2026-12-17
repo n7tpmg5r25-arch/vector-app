@@ -12,7 +12,7 @@ const source = fs.readFileSync(scriptPath, 'utf8');
 
 for (const [date, expected] of [
   ['2026-11-30T16:00:00Z', '2025-2026'],
-  ['2026-12-01T16:00:00Z', '2027-2028'],
+  ['2026-12-07T16:00:00Z', '2027-2028'],
   ['2028-01-11T16:00:00Z', '2027-2028'],
 ]) {
   test(`bio enrichment selects ${expected} on ${date}`, async () => {
@@ -47,8 +47,7 @@ for (const [date, expected] of [
       fetch() { throw new Error('The test must not make network requests'); },
     });
     assert.deepEqual(filters, [
-      { table: 'v_member_stats_by_session', column: 'session', value: expected },
-      { table: 'v_member_stats_by_session', column: 'currently_seated', value: true },
+      { table: 'legislator_party_history', column: 'biennium', value: expected },
     ]);
   });
 }

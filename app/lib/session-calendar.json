@@ -5,18 +5,53 @@
     "end": "2026-03-12",
     "prefilingOpens": null,
     "years": {
-      "2025": { "start": "2025-01-13", "end": "2025-04-27", "committee": "2025-02-21", "floor": "2025-03-07", "opposite": "2025-03-21" },
-      "2026": { "start": "2026-01-12", "end": "2026-03-12", "committee": "2026-02-06", "floor": "2026-03-02", "opposite": "2026-03-10" }
+      "2025": {
+        "start": "2025-01-13",
+        "end": "2025-04-27",
+        "committee": "2025-02-21",
+        "floor": "2025-03-07",
+        "opposite": "2025-03-21"
+      },
+      "2026": {
+        "start": "2026-01-12",
+        "end": "2026-03-12",
+        "committee": "2026-02-06",
+        "floor": "2026-03-02",
+        "opposite": "2026-03-10",
+        "fiscal": "2026-02-17",
+        "oppositeFloor": "2026-03-10"
+      }
     }
   },
   {
     "session": "2027-2028",
     "start": "2027-01-11",
-    "end": "2028-03-10",
-    "prefilingOpens": "2026-12-01",
+    "end": "2028-03-09",
+    "prefilingOpens": "2026-12-07",
     "years": {
-      "2027": { "start": "2027-01-11", "end": "2027-04-25", "committee": "2027-02-19", "floor": "2027-03-10", "opposite": "2027-03-31", "estimated": true },
-      "2028": { "start": "2028-01-10", "end": "2028-03-10", "committee": "2028-02-07", "floor": "2028-02-21", "opposite": "2028-03-05", "estimated": true }
-    }
+      "2027": {
+        "start": "2027-01-11",
+        "end": "2027-04-25",
+        "committee": "2027-02-19",
+        "floor": "2027-03-10",
+        "opposite": "2027-03-31",
+        "estimated": true,
+        "fiscal": "2027-02-26",
+        "oppositeFiscal": "2027-04-06",
+        "oppositeFloor": "2027-04-14",
+        "status": "draft",
+        "source": "https://leg.wa.gov/media/zbwkvfyi/draft-2027-cutoff-calendar-draft.pdf"
+      },
+      "2028": {
+        "start": "2028-01-10",
+        "end": "2028-03-09",
+        "committee": "2028-02-07",
+        "floor": "2028-02-21",
+        "opposite": "2028-03-05",
+        "estimated": true,
+        "estimateNote": "60 calendar days inclusive from January 10; leap-year arithmetic gives March 9. The June 2026 tentative session-history table lists March 10 as 60 days. Replace this estimate when the 2028 calendar is published."
+      }
+    },
+    "source": "https://leg.wa.gov/bills-meetings-and-session/session/session-documents/latest-session-documents"
   }
 ]

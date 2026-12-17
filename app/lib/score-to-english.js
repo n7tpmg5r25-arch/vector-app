@@ -69,6 +69,10 @@ export function scoreToEnglish({
     }
   }
 
+  if (cl === 'PREFILED') {
+    return { headline: 'Prefiled', qualifier: 'Awaiting the start of session' }
+  }
+
   if (cl === 'DEAD') {
     return {
       headline: 'Dead — no path forward',

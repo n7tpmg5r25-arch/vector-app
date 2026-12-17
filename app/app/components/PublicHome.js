@@ -4,7 +4,7 @@
  *
  * Brings the anon path to the same glanceable cockpit registered users see
  * (DASH-1..5), reading the statewide warehouse through the anon browser client
- * (RLS public-read on bills / interim_intelligence / trajectory_snapshots /
+ * (RLS public-read on bills / trajectory_snapshots /
  * news_items). Renders only when useViewer() returns !user && publicLayerEnabled
  * and the proxy gate has admitted the request; the page-level gate in
  * app/app/page.js skips loadData() for this path, so PublicHome owns its own
@@ -27,7 +27,7 @@
  *
  * Interim-aware: between sessions (now) scores are frozen, so the movers and
  * momentum instruments render their frozen states and no snapshot diff runs.
- * The gauge then reads the survival share, issue heat reads interim_intelligence,
+ * The gauge then reads the survival share, issue heat uses this session's bills,
  * and the news card runs year-round. Brand v1.2: real logo (PublicNav lockup +
  * the prompt mark), Playfair numbers, DM Mono labels, Karla body, brass
  * restrained, functional palette semantic-only. Mobile-only; no media queries.
@@ -48,6 +48,7 @@ import { createBrowserClient } from '../../lib/supabase'
 import { useLocalWatchlist } from '../../lib/useLocalWatchlist'
 import { isInterimPeriod, getCurrentSession, bienniumShortLabel } from '../../lib/session-config'
 import { getSessionClock } from '../../lib/session-clock'
+import { fetchSessionIssueHeat } from '../../lib/app-stats'
 
 const EYEBROW = {
   fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.14em',
@@ -68,7 +69,7 @@ export default function PublicHome() {
   const [stats, setStats] = useState(null)   // { total, alive, alivePct, tiers }
   // AUDIT-2 F1: statewide count failure -> retry card, never 0% of 0 bills.
   const [loadError, setLoadError] = useState(false)
-  const [categories, setCategories] = useState([])
+  const [categories, setCategories] = useState({ session: null, rows: [], error: false })
   const [newsItems, setNewsItems] = useState([])
   const [deltas, setDeltas] = useState({})   // bill_id -> signed score change
   const [billsById, setBillsById] = useState({})
@@ -101,10 +102,7 @@ export default function PublicHome() {
           billCount().gte('final_score', 60).lt('final_score', 75),  // MODERATE
           billCount().gte('final_score', 45).lt('final_score', 60),  // LOW
           billCount().lt('final_score', 45),                         // VERY LOW (nulls excluded by <)
-          supabase.from('interim_intelligence')
-            .select('category, avg_score, total_bills')
-            .order('avg_score', { ascending: false })
-            .limit(8),
+          fetchSessionIssueHeat(supabase, session),
           // NEWS-1: 24-row multi-source pool; InTheNews balances it to 4 rows
           // (2-per-source cap, newest-first rotation) - same rule as signed-in.
           supabase.from('news_items')
@@ -133,7 +131,7 @@ export default function PublicHome() {
           low: lowRes.count || 0, vlow: vlowRes.count || 0,
         },
       })
-      setCategories((catsRes.data || []).filter(c => c.category && c.category !== 'Other'))
+      setCategories({ session, rows: catsRes.data || [], error: !!catsRes.error })
       setNewsItems(newsRes.data || [])
 
       // Statewide movers -- off the critical path, in-session only. Scores are
@@ -323,7 +321,12 @@ export default function PublicHome() {
         {/* -- INSTRUMENTS: momentum + issue heat (2-up), then statewide movers -- */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <MomentumTile count={momentumCount} interim={interim} />
-          <IssueHeat categories={categories} />
+          <IssueHeat
+            categories={categories.session === session ? categories.rows : []}
+            session={session}
+            loading={categories.session !== session}
+            error={categories.session === session && categories.error}
+          />
         </div>
         <MoversChart deltas={deltas} billsById={billsById} interim={interim} />
 

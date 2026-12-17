@@ -7,7 +7,7 @@
  *   2. Tracked bills in this committee (SECONDARY)
  *   3. Roster — committee members with role badges
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '../../../lib/supabase'
@@ -19,6 +19,8 @@ import Nav from '../../components/Nav'
 import PublicNav from '../../components/PublicNav'
 import ScoreBadge from '../../components/ScoreBadge'
 import VectorLoader from '../../components/VectorLoader'
+import LoadErrorCard from '../../components/LoadErrorCard'
+import { sessionRoster, sessionCommittees } from '../../../lib/session-roster.cjs'
 import { Check, Bell } from 'lucide-react'
 
 function fmtTime(t) {
@@ -48,27 +50,41 @@ export default function CommitteeDetail() {
   const [members, setMembers] = useState([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   // Phase 11.2 — follow state
   const [follow, setFollow] = useState(null) // { alerts_enabled } or null
   const [followBusy, setFollowBusy] = useState(false)
+  const [followError, setFollowError] = useState(false)
+  const loadGeneration = useRef(0)
   // Thread 105 — "YOUR TRACKED BILLS" float-to-top
   const [watchedIds, setWatchedIds] = useState(new Set())
 
   useEffect(() => {
+    loadGeneration.current++
     if (!slug) return
     if (viewerLoading) return
+    let cancelled = false
+    setLoading(true); setLoadError(false); setNotFound(false); setFollow(null)
+    setFollowBusy(false); setFollowError(false); setCommittee(null); setWatchedIds(new Set())
+    setMembers([]); setMeetings([]); setBills([])
     async function load() {
+      // A legacy dictionary entry does not establish membership in the new session.
+      const announced = sessionCommittees(SESSION).find(c => c.slug === slug)
+      if (sessionRoster(SESSION) && !announced) { setNotFound(true); setLoading(false); return }
       // 1. Committee
-      const { data: cmte } = await supabase
+      const { data: storedCommittee, error: committeeError } = await supabase
         .from('committees')
         .select('id, name, chamber, slug, is_rules')
         .eq('slug', slug)
-        .single()
+        .maybeSingle()
+      if (committeeError) throw committeeError
+      if (cancelled) return
+      const cmte = announced ? { ...storedCommittee, ...announced } : storedCommittee
 
       if (!cmte) { setNotFound(true); setLoading(false); return }
       setCommittee(cmte)
 
-      const today = new Date().toISOString().split('T')[0]
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
 
       // AUDIT-6 S2 (2026-07-09): follow-state, meetings, bills, and roster
       // are independent once the committee row is loaded — they used to run
@@ -77,7 +93,7 @@ export default function CommitteeDetail() {
       // unchanged.
 
       // Phase 11.2 — load current follow state (user comes from useViewer hook)
-      const followP = user
+      const followP = user && cmte.id
         ? supabase
             .from('user_followed_committees')
             .select('alerts_enabled')
@@ -90,7 +106,9 @@ export default function CommitteeDetail() {
       const mtgsP = supabase
         .from('committee_meetings')
         .select('id, meeting_date, meeting_time, location, meeting_type, is_joint, agenda_url, meeting_agenda_items(id, bill_id)')
-        .eq('committee_id', cmte.id)
+        .eq('committee_name', cmte.name)
+        .eq('chamber', cmte.chamber)
+        .eq('session', SESSION)
         .gte('meeting_date', today)
         .order('meeting_date', { ascending: true })
         .order('meeting_time', { ascending: true })
@@ -106,17 +124,19 @@ export default function CommitteeDetail() {
         .order('final_score', { ascending: false })
         .limit(500)
 
-      // 4. Committee roster
-      const memP = supabase
-        .from('committee_members')
-        .select('member_name, member_id, title, party')
-        .eq('committee_id', cmte.id)
-        .order('title', { ascending: true })
+      // Announcements are session-scoped; the legacy committee_members table is not.
+      const memP = announced ? Promise.resolve({ data: announced.members }) :
+        supabase.from('legislator_committee_seats')
+          .select('legislator_name, member_id, role').eq('session', SESSION)
+          .eq('committee_name', cmte.name).eq('chamber', cmte.chamber)
 
       const [followRes, mtgsRes, billsRes, memRes] =
         await Promise.all([followP, mtgsP, billsP, memP])
 
-      if (user) setFollow(followRes.data || null)
+      if (cancelled) return
+      for (const result of [mtgsRes, billsRes, memRes]) if (result.error) throw result.error
+      setFollowError(!!followRes.error)
+      if (user && !followRes.error) setFollow(followRes.data || null)
       setMeetings(mtgsRes.data || [])
       const bs = billsRes.data
       setBills(bs || [])
@@ -129,52 +149,39 @@ export default function CommitteeDetail() {
         const { data: wData } = await watchlistStore(user).ids({ billIds: (bs || []).map(b => b.bill_id) })
         watched = new Set((wData || []).map(d => d.bill_id))
       }
+      if (cancelled) return
       setWatchedIds(watched)
-
-      setMembers(memRes.data || [])
+      setMembers(announced ? announced.members : (memRes.data || []).map(m => ({ ...m, member_name: m.legislator_name, title: m.role === 'member' ? 'Member' : (m.role || '').replaceAll('_', ' ') })))
 
       setLoading(false)
     }
-    load()
-  }, [slug, SESSION, user?.id, viewerLoading])
+    load().catch(error => { if (!cancelled) { console.error('Committee load failed:', error.message); setLoadError(true); setLoading(false) } })
+    return () => { cancelled = true; loadGeneration.current++ }
+  }, [slug, SESSION, user?.id, viewerLoading, capabilities.canSave])
 
-  // Phase 11.2 — follow toggles
-  async function handleFollow() {
-    if (!user || !committee || followBusy) return
+  // Ignore personal-state responses after the user changes committee or session.
+  async function updateFollow(action) {
+    if (!user || !committee?.id || followBusy || followError) return
+    const generation = loadGeneration.current
     setFollowBusy(true)
-    const { error } = await supabase
-      .from('user_followed_committees')
-      .upsert(
+    try {
+      const next = action === 'alerts' ? !follow?.alerts_enabled : true
+      let query = supabase.from('user_followed_committees')
+      if (action === 'follow') query = query.upsert(
         { user_id: user.id, committee_id: committee.id, alerts_enabled: true },
         { onConflict: 'user_id,committee_id' },
       )
-    if (!error) setFollow({ alerts_enabled: true })
-    setFollowBusy(false)
-  }
-
-  async function handleUnfollow() {
-    if (!user || !committee || followBusy) return
-    setFollowBusy(true)
-    const { error } = await supabase
-      .from('user_followed_committees')
-      .delete()
-      .eq('user_id', user.id)
-      .eq('committee_id', committee.id)
-    if (!error) setFollow(null)
-    setFollowBusy(false)
-  }
-
-  async function handleToggleAlerts() {
-    if (!user || !committee || !follow || followBusy) return
-    setFollowBusy(true)
-    const next = !follow.alerts_enabled
-    const { error } = await supabase
-      .from('user_followed_committees')
-      .update({ alerts_enabled: next })
-      .eq('user_id', user.id)
-      .eq('committee_id', committee.id)
-    if (!error) setFollow({ ...follow, alerts_enabled: next })
-    setFollowBusy(false)
+      else if (action === 'unfollow') query = query.delete().eq('user_id', user.id).eq('committee_id', committee.id)
+      else query = query.update({ alerts_enabled: next }).eq('user_id', user.id).eq('committee_id', committee.id)
+      const { error } = await query
+      if (generation !== loadGeneration.current) return
+      if (error) throw error
+      setFollow(action === 'unfollow' ? null : { alerts_enabled: next })
+    } catch {
+      if (generation === loadGeneration.current) setFollowError(true)
+    } finally {
+      if (generation === loadGeneration.current) setFollowBusy(false)
+    }
   }
 
   if (notFound) {
@@ -182,7 +189,7 @@ export default function CommitteeDetail() {
       <div style={{ paddingBottom: 110, fontFamily: 'var(--font-body)' }}>
         {isAnonPublic && <PublicNav />}
         <div style={{ padding: 60, textAlign: 'center' }}>
-          <div style={{ fontSize: 16, color: 'var(--text-muted)', marginBottom: 12 }}>Committee not found.</div>
+          <div style={{ fontSize: 16, color: 'var(--text-muted)', marginBottom: 12 }}>{sessionRoster(SESSION) ? `This committee is not in the reviewed ${SESSION} directory. Older committees remain available in their historical session.` : 'Committee not found.'}</div>
           <button onClick={() => router.push('/committees')} style={{
             padding: '8px 16px', fontSize: 12, background: 'var(--teal)', color: 'var(--bg)',
             border: 'none', borderRadius: 8, cursor: 'pointer',
@@ -218,16 +225,17 @@ export default function CommitteeDetail() {
         </h1>
         {committee && (
           <div style={{ marginTop: 4, fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-            {committee.chamber} {committee.is_rules ? '· Rules / Floor Queue' : ''}
+            {committee.chamber} · {SESSION} {committee.is_rules ? '· Rules / Floor Queue' : ''}
           </div>
         )}
 
         {/* Phase 11.2 — Follow / alerts toggle (capability-gated in Batch 6) */}
-        {committee && user && capabilities?.canFollow && (
+        {followError && <LoadErrorCard label="committee follow settings" />}
+        {!loading && !loadError && !followError && committee?.id && user && capabilities?.canFollow && (
           <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             {!follow ? (
               <button
-                onClick={handleFollow}
+                onClick={() => updateFollow('follow')}
                 disabled={followBusy}
                 style={{
                   padding: '6px 12px', fontSize: 11, fontWeight: 600,
@@ -242,7 +250,7 @@ export default function CommitteeDetail() {
             ) : (
               <>
                 <button
-                  onClick={handleUnfollow}
+                  onClick={() => updateFollow('unfollow')}
                   disabled={followBusy}
                   style={{
                     padding: '6px 12px', fontSize: 11, fontWeight: 600,
@@ -258,7 +266,7 @@ export default function CommitteeDetail() {
                   </span>
                 </button>
                 <button
-                  onClick={handleToggleAlerts}
+                  onClick={() => updateFollow('alerts')}
                   disabled={followBusy}
                   title={follow.alerts_enabled
                     ? 'Alerts on — you will be emailed when new meetings are scheduled'
@@ -283,7 +291,7 @@ export default function CommitteeDetail() {
         )}
       </div>
 
-      {loading ? (
+      {loadError ? <LoadErrorCard label="this committee" style={{ margin: 16 }} /> : loading ? (
         <VectorLoader label="Loading committee" />
       ) : (
         <>
@@ -463,33 +471,15 @@ export default function CommitteeDetail() {
             )
           })()}
 
-          {/* SECTION 3 — COMMITTEE ROSTER
-              Interim note (Thread 1 Sub-task 5): WA Legislature does not
-              publish committee member rosters via CommitteeService.asmx during
-              interim (verified 2026-04-23: <Members> element absent entirely).
-              Previously this rendered a bare "No roster data available" empty
-              card that made healthy interim data look broken. */}
-          <Section title="Roster" subtitle={members.length > 0 ? `${members.length} members` : ''}>
+          {/* Announced assignments remain explicitly partial until final rosters publish. */}
+          <Section title={committee?.status === 'announced' ? "Announced Assignments" : "Roster"} subtitle={members.length > 0 ? `${members.length} published members` : ''}>
+            {committee?.status === 'announced' && <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 12 }}>{sessionRoster(SESSION).committeeNotice}</p>}
             {members.length === 0 ? (
-              isInterimPeriod() ? (
-                (() => {
-                  // getNextBiennium() falls back to current when BIENNIUMS hasn't
-                  // been extended — guard so we never claim rosters publish on a
-                  // start date that's already in the past.
-                  const cur = getCurrentBiennium()
-                  const nxt = getNextBiennium()
-                  const hasRealNext = nxt && cur && nxt.session !== cur.session
-                  return (
-                    <EmptyCard muted>
-                      {hasRealNext
-                        ? `Committee rosters publish when the ${nxt.session} session convenes ${formatSessionDate(nxt.start)}. The Washington Legislature does not maintain public roster assignments between sessions.`
-                        : `Committee rosters publish when the next legislative session convenes. The Washington Legislature does not maintain public roster assignments between sessions.`}
-                    </EmptyCard>
-                  )
-                })()
-              ) : (
-                <EmptyCard muted>No roster data available for this committee.</EmptyCard>
-              )
+              <EmptyCard muted>
+                {committee?.status === 'announced'
+                  ? 'No assignments for this committee appear in the reviewed announcements yet.'
+                  : `No roster records are available for this committee in ${SESSION}.`}
+              </EmptyCard>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Sort: Chair first, then Vice Chair, Ranking, then alphabetical */}
@@ -522,7 +512,8 @@ export default function CommitteeDetail() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <span style={{
                           fontSize: 13, color: 'var(--text-primary)', fontWeight: isLeadership ? 600 : 400,
-                        }}>{m.member_name}</span>
+                        }}>{m.member_id ? <Link href={`/members?selectedName=${encodeURIComponent(m.member_name)}`} style={{ color: 'inherit' }}>{m.member_name}</Link> : m.member_name}</span>
+                        {m.source && <a href={m.source} target="_blank" rel="noopener noreferrer" style={{ display: 'block', fontSize: 10, color: 'var(--text-muted)' }}>Published assignment</a>}
                       </div>
                       {/* Role badge */}
                       {m.title && m.title !== 'Member' && (

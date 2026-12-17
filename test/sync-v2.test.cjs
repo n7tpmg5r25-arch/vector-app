@@ -9,13 +9,13 @@ const source = fs.readFileSync(path.join(__dirname, '../app/lib/sync-v2.js'), 'u
 const bill = {
   Biennium: '2027-28', BillNumber: '1001', BillId: 'HB 1001', OriginalAgency: 'House',
   ShortLegislationType: { ShortLegislationType: 'B' },
-  LongDescription: 'Concerning school meals.', IntroducedDate: '2026-12-01T08:00:00',
-  CurrentStatus: { Status: 'H Prefiled', HistoryLine: 'Prefiled for introduction.', ActionDate: '2026-12-01T08:00:00' },
+  LongDescription: 'Concerning school meals.', IntroducedDate: '2026-12-07T08:00:00',
+  CurrentStatus: { Status: 'H Prefiled', HistoryLine: 'Prefiled for introduction.', ActionDate: '2026-12-07T08:00:00' },
 };
 
 // Run the production source with only its network/database boundaries replaced.
 // This keeps rollover/failure regressions runnable before npm ci in Actions.
-function harness({ now = '2026-12-01T16:00:00Z', env = {}, api, database, main = false, meetingError } = {}) {
+function harness({ now = '2026-12-07T16:00:00Z', env = {}, api, database, main = false, meetingError } = {}) {
   const requests = [];
   const writes = [];
   class FixedDate extends Date {
@@ -98,8 +98,8 @@ test('December prefiling uses the dedicated feed, correct session, and cached bi
   assert.equal(result.billRecord.introduction_year, 2027);
   assert.equal(h.requests.some(url => url.pathname.endsWith('/GetLegislation')), false);
   const statusUrl = h.requests.find(url => url.pathname.endsWith('/GetLegislativeStatusChangesByBillId'));
-  assert.equal(statusUrl.searchParams.get('beginDate'), '2026-12-01');
-  assert.equal(statusUrl.searchParams.get('endDate'), '2026-12-01T16:00:00.000Z');
+  assert.equal(statusUrl.searchParams.get('beginDate'), '2026-12-07');
+  assert.equal(statusUrl.searchParams.get('endDate'), '2026-12-07T16:00:00.000Z');
   assert.equal(h.requests.find(url => url.pathname.endsWith('/GetHearings')).pathname,
     '/LegislationService.asmx/GetHearings');
 });
@@ -199,7 +199,7 @@ test('an empty prefile inventory still refreshes meetings and reports a meeting 
 
 test('amendment upserts refresh status instead of ignoring previously seen amendments', async () => {
   const h = harness({ api: (url, fallback) => url.pathname.endsWith('/GetAmendmentsForBiennium')
-    ? { ArrayOfAmendment: { Amendment: { Name: '1001 AMH 1', FloorAction: 'Adopted', FloorActionDate: '2026-12-01T10:00:00' } } }
+    ? { ArrayOfAmendment: { Amendment: { Name: '1001 AMH 1', FloorAction: 'Adopted', FloorActionDate: '2026-12-07T10:00:00' } } }
     : fallback(url) });
   await h.runSync();
   const amendmentWrite = h.writes.find(write => write.table === 'amendments');

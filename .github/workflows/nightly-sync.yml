@@ -4,7 +4,7 @@ name: Nightly Sync
 # ROLE: HEAVY daily job (Thread PIPELINE-1, 2026-06-17).
 # The once-a-day full pipeline and the ONLY place the external-cost steps
 # run: sync-v2 (full WA crawl) -> alerts -> radar -> bill-text ingest ->
-# AI summaries (Claude $$, incremental) -> news -> Monday committee seats.
+# AI summaries (Claude $$, incremental) -> news -> daily committee seats.
 # The frequent, year-round LIGHT pipeline (sync->alerts->radar->send only)
 # lives in pipeline-frequent.yml; freshness is watched by pipeline-watchdog.yml.
 # Keep Claude / WA-API cost here, not in the frequent job.
@@ -163,20 +163,19 @@ jobs:
           done
           echo "AI summaries complete: $TOTAL bills summarized in $CALLS calls"
 
-      - name: Sync committee seats (weekly, Mondays only)
+      - name: Refresh session member roster
         if: always()
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          WA_API_BASE: 'https://wslwebservices.leg.wa.gov'
-        run: |
-          DAY=$(date +%u)
-          if [ "$DAY" = "1" ]; then
-            echo "Monday -- running committee seat sync"
-            node app/lib/sync-committee-seats.js
-          else
-            echo "Not Monday (day $DAY) -- skipping committee seat sync"
-          fi
+        run: node app/lib/sync-rosters.js
+
+      - name: Refresh published committee assignments
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node app/lib/sync-committee-seats.js
 
       # DASH-4: statewide news ingest. Polls a curated set of WA RSS/Atom feeds
       # (text-only: title + snippet + link + source), dedupes on a normalized
