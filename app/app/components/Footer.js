@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createBrowserClient } from '../../lib/supabase'
 import { useViewer } from '../../lib/viewer-capabilities'
+import { getCurrentSession } from '../../lib/session-config'
+import { formatSyncTimestamp, readLatestImport } from '../../lib/sync-display.cjs'
 
 /**
  * Global app footer -- Option B Utility Footer (Thread 33, 2026-04-28).
@@ -43,99 +45,55 @@ import { useViewer } from '../../lib/viewer-capabilities'
  * for the same reason every other surface does.
  *
  * Thread 58.6 (2026-05-01) -- "Refreshed nightly" replaced with a real sync
- * timestamp pulled from sync_log.MAX(ran_at) WHERE bills_updated > 0
- * (skips daily-snapshot safety-net rows that don't actually pull fresh
- * data). Format Pacific-zone relative + absolute. Stale-aware: when last
+ * timestamp from the active session's sync-v2 importer log (not score
+ * snapshots or historical backfills). Format Pacific-zone relative + absolute. Stale-aware: when last
  * sync >25h ago, copy + color shift to Rust (#c44730) signaling a missed
  * nightly run. Lobbyists planning around 8am hearings need this to be
  * real and decision-grade per Brand Guide §05.
  */
-
-// Time thresholds (ms) for the sync-timestamp staleness ladder.
-const FRESH_MS    = 25 * 60 * 60 * 1000  // <=25h: green/normal
-const STALE_MS    = 49 * 60 * 60 * 1000  // 25-49h: amber-warn (still in normal copy)
-// >49h: Rust + "Last sync N hours ago" copy (a missed nightly is the alarm)
-
-// Time-zone-aware formatter for the Pacific timestamp.
-function formatSyncTimestamp(ranAtIso) {
-  if (!ranAtIso) return null
-  const ranAt = new Date(ranAtIso)
-  if (isNaN(ranAt.getTime())) return null
-
-  const now = new Date()
-  const ageMs = now.getTime() - ranAt.getTime()
-  const ageHours = Math.floor(ageMs / (60 * 60 * 1000))
-
-  // Time-of-day in Pacific (handles PST/PDT automatically).
-  const time = ranAt.toLocaleTimeString('en-US', {
-    timeZone: 'America/Los_Angeles',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  })
-
-  // Day delta in Pacific calendar terms.
-  const ranAtPacific = new Date(ranAt.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }))
-  const nowPacific = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }))
-  const dayDelta = Math.floor(
-    (nowPacific.setHours(0, 0, 0, 0) - new Date(ranAtPacific).setHours(0, 0, 0, 0)) / (24 * 60 * 60 * 1000)
-  )
-
-  let copy
-  let stale = ageMs > FRESH_MS
-
-  // Always compute the absolute date label (e.g. "May 3"). Thread 64
-  // (2026-05-03): Colin asked that "today" + "yesterday" not look stale
-  // by themselves -- pinning the actual date alongside the relative
-  // word lets a viewer see at-a-glance what day "today" actually is.
-  const dateLabel = ranAt.toLocaleDateString('en-US', {
-    timeZone: 'America/Los_Angeles',
-    month: 'short',
-    day: 'numeric',
-  })
-
-  if (ageMs > STALE_MS) {
-    // >49h: missed nightly. Hours-only readout, signaled in Rust.
-    copy = `Last sync · ${ageHours} hours ago`
-  } else if (dayDelta === 0) {
-    copy = `Refreshed today (${dateLabel}) · ${time}`
-  } else if (dayDelta === 1) {
-    copy = `Refreshed yesterday (${dateLabel}) · ${time}`
-  } else {
-    copy = `Refreshed ${dateLabel} · ${time}`
-  }
-
-  return { copy, stale }
-}
 
 export default function Footer() {
   const { capabilities, loading } = useViewer()
   const role = capabilities?.role
   const pathname = usePathname()
   const isLoginPage = pathname === '/login'
-  const [freshness, setFreshness] = useState(null)
+  const [latestImport, setLatestImport] = useState(null)
+  const [unavailable, setUnavailable] = useState(false)
+  const [now, setNow] = useState(() => new Date())
+  const failed = latestImport && !(latestImport.errors === null || (Array.isArray(latestImport.errors) && latestImport.errors.length === 0))
+  const freshness = unavailable ? { copy: 'Sync status unavailable', stale: true }
+    : failed ? { copy: 'Latest legislative sync reported an error', stale: true }
+    : formatSyncTimestamp(latestImport?.ran_at, now)
 
-  // Pull the real sync timestamp on mount. One-shot, no polling — users who
-  // want a fresher read can refresh the page (matches our nightly cadence).
+  // Recheck on navigation, resume, and every five visible minutes. Reformat
+  // every minute so an open app cannot label an older calendar day as today.
   useEffect(() => {
     let mounted = true
+    let pending = false
     const supabase = createBrowserClient()
-    supabase
-      .from('sync_log')
-      .select('ran_at')
-      .gt('bills_updated', 0)
-      .order('ran_at', { ascending: false })
-      .limit(1)
-      .then(({ data, error }) => {
-        if (!mounted) return
-        if (error || !data || data.length === 0) {
-          setFreshness(null)
-          return
-        }
-        setFreshness(formatSyncTimestamp(data[0].ran_at))
-      })
-    return () => { mounted = false }
-  }, [])
+    async function refresh() {
+      if (document.visibilityState === 'hidden' || pending) return
+      pending = true
+      try {
+        const row = await readLatestImport(supabase, getCurrentSession())
+        if (mounted) { setLatestImport(row); setUnavailable(!row); setNow(new Date()) }
+      } catch {
+        if (mounted) setUnavailable(true)
+      } finally { pending = false }
+    }
+    refresh()
+    const refreshTimer = window.setInterval(refresh, 5 * 60 * 1000)
+    const clockTimer = window.setInterval(() => setNow(new Date()), 60 * 1000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      mounted = false
+      window.clearInterval(refreshTimer)
+      window.clearInterval(clockTimer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [pathname])
 
   // AUDIT-1 (2026-07-02): /welcome ships its own complete marketing footer
   // (link rail + byline + copyright), so the global footer duplicated the
@@ -219,7 +177,7 @@ export default function Footer() {
               fontFamily: 'var(--font-mono, "DM Mono", monospace)',
             }}
           >
-            {freshness?.copy || 'Updated every few hours'}
+            {freshness?.copy || 'Checking legislative sync…'}
           </span>
         </div>
 

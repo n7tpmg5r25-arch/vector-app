@@ -2,6 +2,7 @@
 import { withVerifiedBills } from '../../../lib/source-test-bills.cjs'
 import { isPrefiledBill } from '../../../lib/bill-period.cjs'
 import { getDisplaySummary } from '../../../lib/summary-display.cjs'
+import { formatLegislativeDate } from '../../../lib/sync-display.cjs'
 import { useEffect, useState, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -1274,7 +1275,7 @@ export default function BillDetailPage() {
             ...(isInterimPeriod() && ['DEAD','LAW','PASSED_CHAMBER'].includes(confLabel)
               ? [{ label: 'Session', value: `Ended ${formatSessionDate(getCurrentBiennium().end)}`, extraColor: 'var(--text-muted)' }]
               : [
-                { label: 'Hearing', value: bill.hearing_date ? new Date(bill.hearing_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'None scheduled' },
+                { label: 'Hearing', value: bill.hearing_date ? formatLegislativeDate(bill.hearing_date) : 'None scheduled' },
                 { label: 'To Cutoff', value: prefiled ? 'Awaiting session' : bill.days_to_cutoff != null ? (bill.days_to_cutoff > 10 ? 'Safe' : bill.days_to_cutoff > 0 ? `${bill.days_to_cutoff}d` : 'Passed') : '—',
                   extraColor: bill.days_to_cutoff > 10 ? 'var(--teal)' : bill.days_to_cutoff > 0 ? 'var(--gold)' : 'var(--text-muted)' },
               ]),
@@ -1479,7 +1480,7 @@ export default function BillDetailPage() {
                 </a>
                 {bill.last_action_date && (
                   <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)' }}>
-                    Last action {new Date(bill.last_action_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    Last action {formatLegislativeDate(bill.last_action_date)}
                   </span>
                 )}
               </div>

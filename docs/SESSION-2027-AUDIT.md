@@ -1,6 +1,6 @@
 # 2027–2028 transition audit
 
-Roster reviewed December 16, 2026; live source and display follow-up December 19, 2026, America/Los_Angeles. This audit touches Public, Registered, and Team display surfaces; existing authorization and RLS boundaries are retained. The frozen `scoreBill()` implementation is unchanged.
+Roster reviewed December 16, 2026; live source and display follow-up December 20, 2026, America/Los_Angeles. This audit touches Public, Registered, and Team display surfaces; existing authorization and RLS boundaries are retained. The frozen `scoreBill()` implementation is unchanged.
 
 ## Legislators
 
@@ -49,7 +49,7 @@ The importer uses dated endpoints. Until the new structure is published, it impo
 
 ## Validation
 
-- **117 automated tests passed**, including new roster completeness, safe committee cleanup, historical chamber changes, calendar authentication/session boundaries, Pacific/DST dates, prefiling, and session-specific aggregates.
+- **120 automated tests passed**, including new roster completeness, safe committee cleanup, historical chamber changes, calendar authentication/session boundaries, Pacific/DST dates, prefiling, and session-specific aggregates.
 - TypeScript check, production Next build, native shell self-test, package boundary checks, and ad-hoc code-signature verification passed.
 - Live read-only checks on December 16: **211 current-session records** (dashboard: **204 bills**, excluding other legislation), 37 session-labeled meeting records, zero incoming roster rows in the cloud database. Latest successful sync: **10:56 AM PST**.
 - Installed app UI verified: 147 incoming members; Stacy Willoughby's identity/contact, 2026 election, and announced vice-chair assignment; outgoing Steve Conway excluded from current roster and retained in Career view; 32 committees; 18 House; Joint filter; new Business & Economic Development detail and sourced chair/vice-chair roles. Additional final screen checks are recorded below.
@@ -58,9 +58,9 @@ The importer uses dated endpoints. Until the new structure is published, it impo
 
 The installed personal Mac app uses the reviewed bundled roster and announcements. **These are dated snapshots, not an automatically refreshed full directory.** The imported bill/meeting data continues to refresh online. New official roster changes, complete committee memberships, photos, and biographies require a later source review and app update; the app explicitly identifies partial announcements.
 
-The repair branch was published through authenticated GitHub Desktop on December 18. The cloud roster/committee fixes have **not yet been merged or run against production**: the December 19 read still found zero incoming roster rows. No service-role database credentials are bundled with the personal app. The hosted Vercel site has not been redeployed by this audit.
+The repair branch was published through authenticated GitHub Desktop. [Draft PR #324](https://github.com/n7tpmg5r25-arch/vector-app/pull/324) contains the changes. [Bio Sync run #10](https://github.com/n7tpmg5r25-arch/vector-app/actions/runs/50570474809) succeeded on December 19 at 6:29 PM Pacific from commit be48ebd: 147 incoming profiles and 165 announced committee seats were imported, replacing 459 superseded committee rows within 2027–2028. A December 20 public read confirms all 147 identities match, all 165 seats have stable IDs and match their announcements, and 456 historical roster records remain. No service-role credentials are bundled with the app. GitHub also reports a successful Vercel preview; the production site has not yet been updated by merging this branch.
 
-After publishing: verify 147 incoming roster records, run Bio Sync for available new biographies, inspect committee import status and stable IDs, and verify that historical rows remain intact. Reconcile full assignments after the Senate's January 11 vote and replace the reviewed snapshot once the authoritative directory is current. Do not describe the present partial caucus announcements as final membership.
+Before relying on recurring directory refreshes, merge the workflow fixes; the old main-branch committee job can otherwise repopulate outgoing assignments. Run Bio Sync with enrichment selected for available new biographies. Reconcile full assignments after the Senate's January 11 vote and replace the reviewed snapshot once the authoritative directory is current. Do not describe the present partial caucus announcements as final membership.
 
 Authenticated calendar-feed success is covered with controlled tests, not a real user-token subscription. Email delivery, private Team workflows, production write permissions, AI enrichment, and future source publication cannot be certified by the local/read-only audit. Existing AI summaries may still contain stale transition wording and require a separate server-side refresh; their edge-function source is not in this repository.
 
@@ -82,8 +82,12 @@ The official committee directory and membership endpoints do not supply chair ro
 
 HB 1001's stored AI summary incorrectly describes committee/carryover status while its source record says H Prefiled. A conservative display guard hides clear contradictory status narratives in bill pages, search snippets, metadata, and PDF briefs, with an explanation on detail/brief surfaces. Analyst-edited summaries are preserved. It does not validate or regenerate the remaining policy prose, and stored AI summaries remain unchanged. Negative and hypothetical statements and substantive carryover provisions (such as tax credits) are covered by regression tests.
 
-Server-side aggregate views and automated notifications can still reflect stored placeholder records until a separately reviewed database/pipeline cleanup is deployed. Private Team authorization, email delivery, hosted deployment, and production workflow writes remain outside the completed local/read-only checks. The UI filter does not delete saved references or modify scores.
+Server-side aggregate views and automated notifications can still reflect stored placeholder records until a separately reviewed database/pipeline cleanup is deployed. Private Team authorization, email delivery, and hosted production behavior remain outside the completed local checks; the directory workflow writes are verified above. The UI filter does not delete saved references or modify scores.
 
 The December 19 package passed the production build, type check, native self-test, and code-signature verification and was installed over the prior personal app while preserving app data. UI checks confirmed 255 real bills, today's sync timestamp, zero “Testing Bill” search results, the HB 1001 summary notice, an incoming Stacy Willoughby record, and the 32-committee directory. The app was returned to its dashboard.
 
 Bio Sync now supports a manual directory-only run (the default). It verifies regression tests, refreshes members and committee seats under the shared sync concurrency group, and only runs biography enrichment when requested or on its monthly schedule. This lets directory writes be verified without sending alert emails or invoking bill-summary generation.
+
+### December 20 display follow-up
+
+The footer previously fetched once and kept a preformatted “today” label indefinitely. It now rechecks the current session's actual importer on navigation, foreground resume, and every five visible minutes, and reformats the calendar-day wording every minute. A recent score snapshot or historical import cannot imply current legislative freshness; read failures and importer errors are explicit. Legislative action/hearing dates preserve their source calendar day, correcting HB 1001's December 7 action appearing as December 6 in Pacific time. These display changes do not rewrite source records or scoring inputs.

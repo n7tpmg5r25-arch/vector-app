@@ -136,6 +136,8 @@ export default function HomePage() {
       supabase
         .from('sync_log')
         .select('ran_at')
+        .eq('session', SESSION)
+        .like('notes', 'sync-v2%')
         .order('ran_at', { ascending: false })
         .limit(1),
       // 6K.2: total bill count for the stat strip (was its own sequential wave)
