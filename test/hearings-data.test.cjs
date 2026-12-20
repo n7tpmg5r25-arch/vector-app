@@ -27,7 +27,7 @@ function fakeDb({ meetings = [], bills = [], meetingError = null, billError = nu
       const query = { table, steps: [] };
       queries.push(query);
       const builder = {};
-      for (const method of ['select', 'eq', 'gte', 'not', 'order', 'limit']) {
+      for (const method of ['select', 'eq', 'gte', 'or', 'not', 'order', 'limit']) {
         builder[method] = (...args) => { query.steps.push([method, ...args]); return builder; };
       }
       builder.then = (resolve, reject) => {

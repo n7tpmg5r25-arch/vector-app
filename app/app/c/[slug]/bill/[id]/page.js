@@ -1,3 +1,5 @@
+import { withVerifiedBills } from '../../../../../lib/source-test-bills.cjs'
+import { getDisplaySummary } from '../../../../../lib/summary-display.cjs'
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
@@ -196,18 +198,18 @@ export default async function ClientBillBriefPage({ params }) {
 
   // ─── Bill + activity + shared notes (parallel) ────────────────────────
   const [billResp, latestSnapResp, amendResp, fiscalResp, notesResp] = await Promise.all([
-    dataClient
+    withVerifiedBills(dataClient
       .from('bills')
       .select(`
         bill_id, bill_number, title, final_score,
-        stage, chamber, category, committee_name,
+        stage, status, chamber, category, committee_name,
         prime_sponsor, prime_party, bipartisan,
         session, companion_bill, confidence_label,
         ai_summary, custom_summary,
         has_public_hearing, hearing_date,
         bipartisan_index, chair_alignment,
         calendar_pressure, calendar_pressure_next_meeting
-      `)
+      `))
       .eq('bill_id', billId)
       .maybeSingle(),
     dataClient
@@ -254,7 +256,8 @@ export default async function ClientBillBriefPage({ params }) {
   const score = bill.final_score || 0
   const accent = accentForBill(bill)
   const billLabel = (bill.chamber === 'House' ? 'HB' : 'SB') + ' ' + bill.bill_number
-  const summary = cleanSummary(bill.custom_summary || bill.ai_summary)
+  const displaySummary = getDisplaySummary(bill)
+  const summary = cleanSummary(displaySummary.text)
   const summaryEdited = !!bill.custom_summary
   // G4 — fallback to current session, never to a hardcoded '2025-2026'.
   const sessionForLink = bill.session || getCurrentSession()
@@ -483,6 +486,11 @@ export default async function ClientBillBriefPage({ params }) {
             </div>
           </div>
 
+          {displaySummary.suppressed && (
+            <p role="status" style={{ fontSize: 13, lineHeight: 1.6, color: PORTAL.textMuted }}>
+              {displaySummary.notice} <a href={legUrl} target="_blank" rel="noopener noreferrer">Official bill record ↗</a>
+            </p>
+          )}
           {/* Summary */}
           {summary && (
             <div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
 import { POSITION_TIER_SCORES, CHAIR_BONUS, COMPOSITE_WEIGHTS, LOW_VOLUME_THRESHOLD, LOW_VOLUME_PENALTY, TIER_LABELS } from '../../lib/members-scoring'
 import { Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -310,7 +311,7 @@ function MembersContent() {
     const billSelect = 'bill_id, bill_number, title, final_score, stage, chamber, committee_name, committee_passed, has_public_hearing, bipartisan, hearing_date, status, confidence_label, session, outcome_passed_law, category'
     try {
       const results = await Promise.all((showAllSessions ? SESSIONS : [selectedSession]).map(session =>
-        supabase.from('bills').select(billSelect)
+        withVerifiedBills(supabase.from('bills').select(billSelect))
           .eq('session', session).eq('prime_sponsor', name)
           .order('final_score', { ascending: false })
       ))

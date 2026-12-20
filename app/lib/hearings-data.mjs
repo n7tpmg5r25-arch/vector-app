@@ -1,3 +1,4 @@
+import { withVerifiedBills, isPlaceholderBill } from './source-test-bills.cjs'
 // The importer owns committee_meetings and meeting_agenda_items. A work
 // session without a linked bill belongs on the committee calendar instead.
 export async function loadHearingsData(supabase, session, now = new Date()) {
@@ -17,9 +18,9 @@ export async function loadHearingsData(supabase, session, now = new Date()) {
       .order('meeting_date', { ascending: true })
       .order('meeting_time', { ascending: true })
       .limit(300),
-    supabase
+    withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id, bill_number, title, final_score, stage, chamber, committee_name, hearing_date, has_public_hearing, committee_passed, prime_sponsor, prime_party')
+      .select('bill_id, bill_number, title, final_score, stage, chamber, committee_name, hearing_date, has_public_hearing, committee_passed, prime_sponsor, prime_party'))
       .eq('session', session)
       .eq('has_public_hearing', true)
       .not('hearing_date', 'is', null)
@@ -36,7 +37,7 @@ export async function loadHearingsData(supabase, session, now = new Date()) {
     if (meeting.session !== session || !meeting.meeting_date || meeting.meeting_date < today) continue
     for (const item of meeting.meeting_agenda_items || []) {
       const bill = item.bills
-      if (!item.bill_id || !bill || bill.bill_id !== item.bill_id || bill.session !== session) continue
+      if (!item.bill_id || !bill || isPlaceholderBill(bill) || bill.bill_id !== item.bill_id || bill.session !== session) continue
       const id = `${meeting.id}:${bill.bill_id}`
       if (seen.has(id)) continue
       seen.add(id)
@@ -52,7 +53,7 @@ export async function loadHearingsData(supabase, session, now = new Date()) {
       })
     }
   }
-  return { hearings, billHearings: billsResult.data || [] }
+  return { hearings, billHearings: (billsResult.data || []).filter(bill => !isPlaceholderBill(bill)) }
 }
 
 export function selectScheduledHearings(hearings, { chamber = 'All', watchedOnly = false, watchedIds = new Set() } = {}) {

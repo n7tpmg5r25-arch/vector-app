@@ -57,6 +57,8 @@ function harness({ now = '2026-12-07T16:00:00Z', env = {}, api, database, main =
     },
   };
   function requireStub(name) {
+    if (name === './source-test-bills.cjs') return require('../app/lib/source-test-bills.cjs');
+    if (name === './session-roster.cjs') return require('../app/lib/session-roster.cjs');
     if (name === 'dotenv') return { config() {} };
     if (name === '@supabase/supabase-js') return { createClient: () => client };
     if (name === './sync-session.cjs') return { resolveSyncSession: () => resolveSyncSession(processStub.env, new FixedDate()) };
@@ -221,4 +223,34 @@ test('the command-line entry point sets a nonzero exit code on failure', async (
   const h = harness({ main: true, api: () => { throw new Error('upstream unavailable'); } });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.process.exitCode, 1);
+});
+
+
+test('source test placeholders are skipped before sponsor requests, scoring, and writes', async () => {
+  const h = harness();
+  const placeholder = { ...bill, BillNumber: '3050', BillId: 'HB 3050', LongDescription: 'Testing Bill 1' };
+  const result = await h.processBill({ ...placeholder, _prefiledLegislation: placeholder }, {}, 'pre_filing', new Map(), new Map(), new Map());
+  assert.equal(result, null);
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.writes.length, 0);
+  const realBill = { ...placeholder, LongDescription: 'Concerning medical testing standards.' };
+  const accepted = await h.processBill({ ...realBill, _prefiledLegislation: realBill }, {}, 'pre_filing', new Map(), new Map(), new Map());
+  assert.equal(accepted.billRecord.title, realBill.LongDescription);
+});
+
+test('chair metadata uses the bill chamber and clears unknown roles without changing scores', async () => {
+  const h = harness();
+  const raw = { ...bill, _prefiledLegislation: { ...bill, CurrentStatus: { ...bill.CurrentStatus, CommitteeName: 'Transportation' } } };
+  const map = new Map([
+    ['house|transportation', { chair: 'Another Sponsor', party: 'D', chamber: 'House' }],
+    ['senate|transportation', { chair: 'Test Sponsor', party: 'R', chamber: 'Senate' }],
+  ]);
+  const withChairs = (await h.processBill(raw, {}, 'pre_filing', new Map(), map, new Map())).billRecord;
+  const withoutChairs = (await h.processBill(raw, {}, 'pre_filing', new Map(), new Map(), new Map())).billRecord;
+  assert.equal(withChairs.chair_alignment, 'aligned');
+  assert.equal(withChairs.is_committee_chair, false);
+  assert.equal(withoutChairs.chair_alignment, null);
+  assert.equal(withoutChairs.is_committee_chair, false);
+  assert.equal(withChairs.final_score, withoutChairs.final_score);
+  assert.equal(withChairs.trajectory_score, withoutChairs.trajectory_score);
 });

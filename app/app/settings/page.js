@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -36,9 +37,9 @@ export default function SettingsPage() {
   // Bill counts: no auth dependency — load once
   useEffect(() => {
     const current = getCurrentSession()
-    supabase.from('bills').select('bill_id', { count: 'exact', head: true }).eq('session', current).eq('legislation_type', 'bill')
+    withVerifiedBills(supabase.from('bills').select('bill_id', { count: 'exact', head: true })).eq('session', current).eq('legislation_type', 'bill')
       .then(({ count }) => { if (count != null) setCurrentSessionBills(count.toLocaleString()) })
-    supabase.from('bills').select('bill_id', { count: 'exact', head: true }).neq('session', current).eq('legislation_type', 'bill')
+    withVerifiedBills(supabase.from('bills').select('bill_id', { count: 'exact', head: true })).neq('session', current).eq('legislation_type', 'bill')
       .then(({ count }) => { if (count != null) setHistoricalBills(count.toLocaleString()) })
   }, [])
 

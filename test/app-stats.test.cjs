@@ -2,8 +2,9 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const source = fs.readFileSync(path.join(__dirname, '../app/lib/app-stats.js'), 'utf8')
-const helpers = import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
+const helpers = import(`data:text/javascript;base64,${Buffer.from(source.replace("'./source-test-bills.cjs'", JSON.stringify(pathToFileURL(path.resolve(__dirname, '../app/lib/source-test-bills.cjs')).href))).toString('base64')}`)
 
 function fakeDb(rows, { errorOnOffset, countError } = {}) {
   const queries = []
@@ -13,7 +14,7 @@ function fakeDb(rows, { errorOnOffset, countError } = {}) {
       const query = { table, steps: [] }
       queries.push(query)
       const builder = {}
-      for (const method of ['select', 'eq', 'not', 'neq', 'order', 'range']) {
+      for (const method of ['select', 'eq', 'or', 'not', 'neq', 'order', 'range']) {
         builder[method] = (...args) => { query.steps.push([method, ...args]); return builder }
       }
       builder.then = (resolve, reject) => {

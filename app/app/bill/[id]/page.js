@@ -1,5 +1,7 @@
 'use client'
+import { withVerifiedBills } from '../../../lib/source-test-bills.cjs'
 import { isPrefiledBill } from '../../../lib/bill-period.cjs'
+import { getDisplaySummary } from '../../../lib/summary-display.cjs'
 import { useEffect, useState, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -477,9 +479,9 @@ export default function BillDetailPage() {
   useEffect(() => {
     if (viewerLoading) return
     async function load() {
-      const { data: billData } = await supabase
+      const { data: billData } = await withVerifiedBills(supabase
         .from('bills')
-        .select('*')
+        .select('*'))
         .eq('bill_id', billId)
         .single()
       setBill(billData)
@@ -853,6 +855,7 @@ export default function BillDetailPage() {
 
   // Confidence label styling (4 active tiers + 3 interim states)
   const prefiled = isPrefiledBill(bill)
+  const displaySummary = getDisplaySummary(bill)
   const confLabel = prefiled ? 'PREFILED' : bill.confidence_label || 'VERY LOW'
 
   // T156: For LAW bills, suppress negative X-factors. They were scoring penalties
@@ -1448,7 +1451,7 @@ export default function BillDetailPage() {
               {capabilities.canEditBillSummary && !editingSummary && (
                 <button
                   onClick={() => {
-                    setSummaryDraft(bill.custom_summary || bill.ai_summary || '')
+                    setSummaryDraft(displaySummary.text)
                     setEditingSummary(true)
                   }}
                   style={{
@@ -1570,6 +1573,10 @@ export default function BillDetailPage() {
                   </button>
                 </div>
               </>
+            ) : displaySummary.suppressed ? (
+              <p role="status" style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)', margin: 0 }}>
+                {displaySummary.notice}
+              </p>
             ) : (
               <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-mid)' }}>
                 {(() => {
@@ -1581,7 +1588,7 @@ export default function BillDetailPage() {
                   // ER-B1: shared parser also handles ATX "#"/"##" headers (~36%
                   // of the catalog) and strips a leading "# BILL BRIEF:" title line,
                   // so "#"-format summaries no longer leak raw markup on screen.
-                  const sections = parseSummarySections(bill.custom_summary || bill.ai_summary || '')
+                  const sections = parseSummarySections(displaySummary.text)
 
                   const renderLine = (line, i) => {
                     const t = line.trim()
@@ -1719,9 +1726,9 @@ export default function BillDetailPage() {
                 title={stateInfo ? `${stateInfo.label} — ${stateInfo.tooltip}` : 'Companion bill — click to open'}
                 onClick={async () => {
                   const compNum = bill.companion_bill.replace(/\D/g, '')
-                  const { data } = await supabase
+                  const { data } = await withVerifiedBills(supabase
                     .from('bills')
-                    .select('bill_id')
+                    .select('bill_id'))
                     .eq('bill_number', compNum)
                     .eq('session', bill.session || getCurrentSession())
                     .maybeSingle()

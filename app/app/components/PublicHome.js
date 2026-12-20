@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
 /**
  * PublicHome -- anonymous-visitor cockpit (DASH-6, 2026-06-08).
  *
@@ -88,9 +89,9 @@ export default function PublicHome() {
     async function load() {
       // One statewide bill-count helper, reused for the survival rate and each
       // tier bucket. head:true => count only, no rows over the wire.
-      const billCount = () => supabase
+      const billCount = () => withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id', { count: 'exact', head: true })
+        .select('bill_id', { count: 'exact', head: true }))
         .eq('session', session)
         .eq('legislation_type', 'bill')
 
@@ -140,9 +141,9 @@ export default function PublicHome() {
       // the top-trajectory cohort (bounded for the 1000-row cap) and diff each
       // bill's two most recent snapshots.
       if (interim) return
-      const { data: top } = await supabase
+      const { data: top } = await withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id, bill_number, chamber, final_score')
+        .select('bill_id, bill_number, chamber, final_score'))
         .eq('session', session)
         .eq('legislation_type', 'bill')
         .not('final_score', 'is', null)
@@ -189,9 +190,9 @@ export default function PublicHome() {
     const ids = (localItems || []).map(it => it.bill_id)
     if (ids.length === 0) { setLocalWl([]); return }
     const supabase = createBrowserClient()
-    supabase
+    withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id, bill_number, title, final_score, stage, chamber, committee_passed, has_public_hearing, stalled, confidence_label, session, hearing_date, pulled_from_rules, held_in_rules, days_to_cutoff, days_since_action')
+      .select('bill_id, bill_number, title, final_score, stage, chamber, committee_passed, has_public_hearing, stalled, confidence_label, session, hearing_date, pulled_from_rules, held_in_rules, days_to_cutoff, days_since_action'))
       .in('bill_id', ids)
       .then(({ data }) => {
         if (cancelled) return

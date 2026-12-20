@@ -47,6 +47,7 @@
  */
 
 import { isPrefiledBill } from './bill-period.cjs'
+import { getDisplaySummary } from './summary-display.cjs'
 import jsPDF from 'jspdf'
 import {
   isInterimPeriod, isPostBienniumClose, getCurrentBiennium, getNextBiennium,
@@ -748,7 +749,8 @@ function drawExpandedBillCard(doc, tracked, scoreDeltas, changes, y, m, contentW
   const atRisk = !isTerminal && !isInterimPeriod() && (score < TIER_LOW || (bill.days_to_cutoff != null && bill.days_to_cutoff > 0 && bill.days_to_cutoff <= 7))
 
   // T154: executive section only from structured summary
-  const sections  = structureSummary(bill.custom_summary || bill.ai_summary || '')
+  const displaySummary = getDisplaySummary(bill)
+  const sections  = structureSummary(displaySummary.text)
   const execSec   = sections.find(s => s.heading && /EXECUTIVE|SUMMARY/i.test(s.heading))
     || sections.find(s => !s.heading && !/AFFECTED|IMPACT/i.test(s.heading || ''))
     || sections[0]
@@ -917,6 +919,18 @@ function drawExpandedBillCard(doc, tracked, scoreDeltas, changes, y, m, contentW
     doc.setTextColor(...P.muted)
     doc.text('AI-drafted summary', m, y)
     y += 3.5
+  }
+
+  if (displaySummary.suppressed) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8)
+    doc.setTextColor(...P.muted)
+    for (const line of doc.splitTextToSize(displaySummary.notice, contentW)) {
+      y = checkPageBreak(doc, y, 5, ph)
+      doc.text(line, m, y)
+      y += 4.3
+    }
+    y += 3
   }
 
   // ── Companion line ───────────────────────────────────────────────────────────

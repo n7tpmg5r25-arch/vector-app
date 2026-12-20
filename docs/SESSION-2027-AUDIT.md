@@ -1,6 +1,6 @@
 # 2027–2028 transition audit
 
-Reviewed December 16, 2026, America/Los_Angeles. This audit touches Public and Registered surfaces; existing Team authorization and RLS boundaries are retained. The frozen `scoreBill()` implementation is unchanged.
+Roster reviewed December 16, 2026; live source and display follow-up December 19, 2026, America/Los_Angeles. This audit touches Public, Registered, and Team display surfaces; existing authorization and RLS boundaries are retained. The frozen `scoreBill()` implementation is unchanged.
 
 ## Legislators
 
@@ -49,7 +49,7 @@ The importer uses dated endpoints. Until the new structure is published, it impo
 
 ## Validation
 
-- **99 automated tests passed**, including new roster completeness, safe committee cleanup, historical chamber changes, calendar authentication/session boundaries, Pacific/DST dates, prefiling, and session-specific aggregates.
+- **117 automated tests passed**, including new roster completeness, safe committee cleanup, historical chamber changes, calendar authentication/session boundaries, Pacific/DST dates, prefiling, and session-specific aggregates.
 - TypeScript check, production Next build, native shell self-test, package boundary checks, and ad-hoc code-signature verification passed.
 - Live read-only checks on December 16: **211 current-session records** (dashboard: **204 bills**, excluding other legislation), 37 session-labeled meeting records, zero incoming roster rows in the cloud database. Latest successful sync: **10:56 AM PST**.
 - Installed app UI verified: 147 incoming members; Stacy Willoughby's identity/contact, 2026 election, and announced vice-chair assignment; outgoing Steve Conway excluded from current roster and retained in Career view; 32 committees; 18 House; Joint filter; new Business & Economic Development detail and sourced chair/vice-chair roles. Additional final screen checks are recorded below.
@@ -58,7 +58,7 @@ The importer uses dated endpoints. Until the new structure is published, it impo
 
 The installed personal Mac app uses the reviewed bundled roster and announcements. **These are dated snapshots, not an automatically refreshed full directory.** The imported bill/meeting data continues to refresh online. New official roster changes, complete committee memberships, photos, and biographies require a later source review and app update; the app explicitly identifies partial announcements.
 
-The cloud roster/committee fixes are prepared in this branch but **not published or run against production**. GitHub CLI push authentication is unavailable in this workspace; no service-role database credentials are bundled with the personal app. Connect GitHub to publish the changes, inspect CI, and run/verify the roster and committee workflows. The hosted Vercel site has not been redeployed by this audit.
+The repair branch was published through authenticated GitHub Desktop on December 18. The cloud roster/committee fixes have **not yet been merged or run against production**: the December 19 read still found zero incoming roster rows. No service-role database credentials are bundled with the personal app. The hosted Vercel site has not been redeployed by this audit.
 
 After publishing: verify 147 incoming roster records, run Bio Sync for available new biographies, inspect committee import status and stable IDs, and verify that historical rows remain intact. Reconcile full assignments after the Senate's January 11 vote and replace the reviewed snapshot once the authoritative directory is current. Do not describe the present partial caucus announcements as final membership.
 
@@ -70,8 +70,20 @@ The final build was installed in `~/Applications/VectorWA Local.app` and left op
 
 HB 1001 search and detail navigation worked; the detail correctly displayed Prefiled and Awaiting session. Existing Radar terms and matches loaded without modification. Hearings displayed no upcoming scheduled bill hearings, and exporting that empty selection produced explicit feedback instead of a misleading file. Thirteen public route responses returned HTTP 200; unauthenticated calendar API requests returned 401. The app server log contained no runtime exception during these checks.
 
-### Additional unresolved data findings
+### December 19 bill data-quality follow-up
 
-Final UI inspection found records titled “Testing Bill” (including session IDs ending 7990, 7992, and 7993) in the cloud bill search. Their provenance and intended retention need investigation before any deletion. No records were deleted by this audit.
+The current official sponsor feed still reconciles to the reviewed 147 members with no identity, chamber, party, or district differences. The committee importer still reports announced memberships (165 identified legislators). The cloud contains 270 current-session records, including 262 bills. The latest sync read was December 19 at 9:57 AM Pacific.
 
-The existing HB 1001 AI summary still says carry-over/no advance in its initial session and includes an implausible agency attribution. The structured app status is corrected, but that generated narrative is not verified or regenerated. Some Democratic sponsors also appear beside “Minority Only” labels in existing search results. These are production metadata/summary quality issues that remain open; the audit does not certify the scoring inputs or generated prose as accurate. Review authoritative bill details and repair source metadata/summary generation through the authorized production pipeline before relying on those labels. The frozen scoring function remains untouched.
+Seven stored records—HB 3050, 3051, 3052 and SB 7990, 7991, 7992, 7993—have exact “Testing Bill N” titles in their cached prefiling source. On December 18 they were absent from the official prefiling feed and individual detail lookups. No database records were deleted. Lists and counts now omit those IDs only while the stored title remains one of the known placeholders; a substantive replacement under the same ID is allowed. Hydrated watchlists, Radar matches, hearing agendas, and Team briefings also suppress placeholder rows. The importer skips exact placeholder titles before scoring or writing. Genuine legislation about testing remains visible, including SB 5123. Live filtered counts are **255 bills**, and searching “Testing Bill” returns zero rows.
+
+The “Minority Only” problem was a Search display condition, not inconsistent sponsor-party data. It previously treated every non-bipartisan bill as minority-sponsored. Search now requires an explicit false majority-sponsor flag and a known party before showing the label.
+
+The official committee directory and membership endpoints do not supply chair roles. The sync now uses reviewed, sourced, session-specific chair announcements, scopes names by chamber, and clears unavailable display metadata. Partial announcements cannot overwrite a complete roster through the legacy roster writer. This metadata is applied after scoring; the frozen `scoreBill()` function remains byte-identical.
+
+HB 1001's stored AI summary incorrectly describes committee/carryover status while its source record says H Prefiled. A conservative display guard hides clear contradictory status narratives in bill pages, search snippets, metadata, and PDF briefs, with an explanation on detail/brief surfaces. Analyst-edited summaries are preserved. It does not validate or regenerate the remaining policy prose, and stored AI summaries remain unchanged. Negative and hypothetical statements and substantive carryover provisions (such as tax credits) are covered by regression tests.
+
+Server-side aggregate views and automated notifications can still reflect stored placeholder records until a separately reviewed database/pipeline cleanup is deployed. Private Team authorization, email delivery, hosted deployment, and production workflow writes remain outside the completed local/read-only checks. The UI filter does not delete saved references or modify scores.
+
+The December 19 package passed the production build, type check, native self-test, and code-signature verification and was installed over the prior personal app while preserving app data. UI checks confirmed 255 real bills, today's sync timestamp, zero “Testing Bill” search results, the HB 1001 summary notice, an incoming Stacy Willoughby record, and the 32-committee directory. The app was returned to its dashboard.
+
+Bio Sync now supports a manual directory-only run (the default). It verifies regression tests, refreshes members and committee seats under the shared sync concurrency group, and only runs biography enrichment when requested or on its monthly schedule. This lets directory writes be verified without sending alert emails or invoking bill-summary generation.

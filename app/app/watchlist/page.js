@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills, isPlaceholderBill } from '../../lib/source-test-bills.cjs'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -77,7 +78,7 @@ export default function WatchlistPage() {
         has_public_hearing, committee_passed,
         hearing_date, days_to_cutoff, status, stalled,
         prime_sponsor, prime_party, bipartisan,
-        session, companion_bill, confidence_label, pass_probability, ai_summary,
+        session, companion_bill, confidence_label, pass_probability, ai_summary, custom_summary,
         bipartisan_index, chair_alignment, cross_aisle_count, sponsor_track_record,
         calendar_pressure, calendar_pressure_next_meeting
       `
@@ -91,9 +92,9 @@ export default function WatchlistPage() {
         const localIds = (localRows || []).map(r => r.bill_id)
         const billsById = {}
         if (localIds.length > 0) {
-          const { data: billRows } = await supabase
+          const { data: billRows } = await withVerifiedBills(supabase
             .from('bills')
-            .select(BILL_COLUMNS)
+            .select(BILL_COLUMNS))
             .in('bill_id', localIds)
           ;(billRows || []).forEach(b => { billsById[b.bill_id] = b })
         }
@@ -103,7 +104,7 @@ export default function WatchlistPage() {
       // Phase 7U.5: filter to the currently-viewed biennium. When the user
       // switches sessions via the session picker, this page re-runs load()
       // because SESSION is a dep of the useEffect below.
-      const items = (data || []).filter(d => d.bills && d.bills.session === SESSION)
+      const items = (data || []).filter(d => d.bills && !isPlaceholderBill(d.bills) && d.bills.session === SESSION)
       setWatched(items)
 
       const allTags = [...new Set(items.map(d => d.tag).filter(Boolean))]

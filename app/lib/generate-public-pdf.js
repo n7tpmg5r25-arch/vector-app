@@ -47,6 +47,7 @@
  */
 
 import { isPrefiledBill } from './bill-period.cjs'
+import { getDisplaySummary } from './summary-display.cjs'
 import jsPDF from 'jspdf'
 import {
   formatSessionDate,
@@ -344,7 +345,7 @@ function drawBillIdentity(doc, y, m, contentW, bill) {
 
   // Inline affects line — "Affects: [one sentence]"
   // Replaces the T151 rounded-box callout. Same data, no visual chrome.
-  const sections    = structureSummary(bill.custom_summary || bill.ai_summary || '')
+  const sections    = structureSummary(getDisplaySummary(bill).text)
   const affectedSec = sections.find(s => s.heading && /AFFECTED|IMPACT/i.test(s.heading))
   // PDF-B1: fallback to first sentence of summary when no AFFECTED/IMPACT heading
   const affectsBody = affectedSec?.body || (() => {
@@ -577,7 +578,8 @@ function drawSponsorCommittee(doc, y, m, contentW, bill) {
  * No surrounding box — prose flows directly under the section rule.
  */
 function drawWhatItDoes(doc, y, m, contentW, bill, ph) {
-  const sections = structureSummary(bill.custom_summary || bill.ai_summary || '')
+  const displaySummary = getDisplaySummary(bill)
+  const sections = structureSummary(displaySummary.text)
 
   // Executive summary — skip AFFECTED/IMPACT (already surfaced inline above title)
   const execSec = sections.find(s => s.heading && /EXECUTIVE|SUMMARY/i.test(s.heading))
@@ -594,8 +596,13 @@ function drawWhatItDoes(doc, y, m, contentW, bill, ph) {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8)
     doc.setTextColor(...P.muted)
-    doc.text('Summary not yet available.', m, y)
-    return y + 7
+    const noticeLines = doc.splitTextToSize(displaySummary.notice || 'Summary not yet available.', contentW)
+    for (const line of noticeLines) {
+      y = checkPageBreak(doc, y, 4.5, ph)
+      doc.text(line, m, y)
+      y += 4.3
+    }
+    return y + 3
   }
 
   // Font MUST be set before splitTextToSize (T148 discipline)

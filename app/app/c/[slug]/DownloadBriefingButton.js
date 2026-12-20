@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createBrowserClient } from '../../../lib/supabase'
 import { PORTAL, FONT_BODY } from '../../../lib/portal-palette'
 import { confirmExport } from '../../../lib/export-ack'
+import { isPlaceholderBill } from '../../../lib/source-test-bills.cjs'
 
 /**
  * Team portal — Download briefing PDF
@@ -63,7 +64,8 @@ export default function DownloadBriefingButton({ clientId, clientName }) {
         .order('added_at', { ascending: false })
 
       if (tbErr) throw tbErr
-      const billsForBrief = (trackedRows || []).filter(t => t.bills)
+      const billsForBrief = (trackedRows || []).filter(t => t.bills && !isPlaceholderBill(t.bills))
+      if (billsForBrief.length === 0) throw new Error('There are no bills available for this briefing.')
 
       // 2. Shared analyst notes for those bills. RLS layer on bill_notes
       //    is the actual fence (`bill_notes_read_shared_by_client`); the

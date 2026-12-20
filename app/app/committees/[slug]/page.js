@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills } from '../../../lib/source-test-bills.cjs'
 /**
  * Vector | WA — /committees/[slug] (Phase 11.1 + roster)
  *
@@ -115,9 +116,9 @@ export default function CommitteeDetail() {
         .limit(20)
 
       // 3. Bills in this committee (sorted by score)
-      const billsP = supabase
+      const billsP = withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber, committee_passed, has_public_hearing, stalled, prime_sponsor, prime_party')
+        .select('bill_id, bill_number, title, final_score, stage, chamber, committee_passed, has_public_hearing, stalled, prime_sponsor, prime_party'))
         .eq('session', SESSION)
         .eq('committee_name', cmte.name)
         .eq('chamber', cmte.chamber)

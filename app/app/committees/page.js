@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills, isPlaceholderBill } from '../../lib/source-test-bills.cjs'
 /**
  * Vector | WA — /committees (Phase 11.1 rebuild)
  *
@@ -125,26 +126,29 @@ export default function CommitteesPage() {
           ordered: false,
         })
         if (cancelled) return
-        const ids = new Set((data || []).map(d => d.bill_id))
+        const visibleRows = (data || []).filter(d => d.bills && !isPlaceholderBill(d.bills))
+        const ids = new Set(visibleRows.map(d => d.bill_id))
         setWatchedBillIds(ids)
         const byId = {}
-        ;(data || []).forEach(d => { if (d.bills) byId[d.bill_id] = d.bills })
+        visibleRows.forEach(d => { byId[d.bill_id] = d.bills })
         setWatchedBillDetails(byId)
         return
       }
       const { data: idRows } = await watchlistStore(user).ids()
       if (cancelled) return
       const localIds = (idRows || []).map(d => d.bill_id)
-      setWatchedBillIds(new Set(localIds))
       const byId = {}
       if (localIds.length > 0) {
-        const { data: billRows } = await supabase
+        const { data: billRows } = await withVerifiedBills(supabase
           .from('bills')
-          .select('bill_id, bill_number, title, chamber, final_score')
+          .select('bill_id, bill_number, title, chamber, final_score'))
           .in('bill_id', localIds)
-        ;(billRows || []).forEach(b => { byId[b.bill_id] = b })
+        ;(billRows || []).filter(b => !isPlaceholderBill(b)).forEach(b => { byId[b.bill_id] = b })
       }
-      if (!cancelled) setWatchedBillDetails(byId)
+      if (!cancelled) {
+        setWatchedBillIds(new Set(Object.keys(byId)))
+        setWatchedBillDetails(byId)
+      }
     }
     loadWatched().catch(() => { if (!cancelled) { setWatchedBillIds(new Set()); setWatchedBillDetails({}) } })
     return () => { cancelled = true }
@@ -285,9 +289,9 @@ export default function CommitteesPage() {
     setExpandedBills([])
     setExpandedLoading(true)
     try {
-      const { data, error } = await supabase
+      const { data, error } = await withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber')
+        .select('bill_id, bill_number, title, final_score, stage, chamber'))
         .eq('session', SESSION)
         .eq('committee_name', name)
         .eq('chamber', chamber)

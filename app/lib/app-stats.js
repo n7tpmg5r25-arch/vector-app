@@ -1,3 +1,4 @@
+import { withVerifiedBills } from './source-test-bills.cjs'
 /**
  * App-wide statistical aggregates.
  *
@@ -47,9 +48,9 @@ export async function fetchTotalScoredBills(sb, sessions) {
 
   const results = await Promise.all(
     list.map(async (session) => {
-      const { count, error } = await sb
+      const { count, error } = await withVerifiedBills(sb
         .from('bills')
-        .select('bill_id', { count: 'exact', head: true })
+        .select('bill_id', { count: 'exact', head: true }))
         .eq('session', session)
         .eq('legislation_type', 'bill')
       return { session, count, error }
@@ -83,8 +84,8 @@ export async function fetchSessionIssueHeat(sb, session) {
   try {
     if (!/^\d{4}-\d{4}$/.test(session || '')) throw new Error('A session is required for issue heat.')
     for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await sb.from('bills')
-        .select('category, final_score')
+      const { data, error } = await withVerifiedBills(sb.from('bills')
+        .select('category, final_score'))
         .eq('session', session)
         .eq('legislation_type', 'bill')
         .not('final_score', 'is', null)

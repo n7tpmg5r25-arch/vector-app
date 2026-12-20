@@ -1,4 +1,6 @@
 'use client'
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
+import { getDisplaySummary } from '../../lib/summary-display.cjs'
 import { Suspense, useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -132,9 +134,9 @@ function SearchContent() {
     setLoading(true)
     const currentPage = reset ? 0 : pageRef.current
 
-    let q = supabase
+    let q = withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id, bill_number, title, ai_summary, custom_summary, final_score, stage, chamber, category, committee_name, has_public_hearing, committee_passed, status, confidence_label, prime_sponsor, prime_party, bipartisan')
+      .select('bill_id, bill_number, title, ai_summary, custom_summary, final_score, stage, chamber, category, committee_name, has_public_hearing, committee_passed, status, confidence_label, prime_sponsor, prime_party, bipartisan, majority_sponsor'))
       .eq('session', SESSION)
       .range(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE - 1)
 
@@ -622,13 +624,14 @@ function SearchContent() {
 
                 {/* Summary snippet when keyword found in AI summary */}
                 {(() => {
-                  const snip = query.trim().length >= 3 ? getSummarySnippet(bill.custom_summary || bill.ai_summary, query.trim()) : null
+                  const displaySummary = getDisplaySummary(bill)
+                  const snip = query.trim().length >= 3 ? getSummarySnippet(displaySummary.text, query.trim()) : null
                   if (!snip) return null
                   const { snippet, matchStart, matchLen } = snip
                   return (
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 3, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
                       {/* PORTAL-6 scrub-gate item 1: AI source marker */}
-                      <span style={{ fontSize: 8, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)', letterSpacing: '0.06em', marginRight: 5 }}>AI·</span>{snippet.slice(0, matchStart)}
+                      <span style={{ fontSize: 8, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)', letterSpacing: '0.06em', marginRight: 5 }}>{displaySummary.source === 'custom' ? 'Analyst·' : 'AI·'}</span>{snippet.slice(0, matchStart)}
                       <mark style={{ background: 'rgba(184,151,90,0.25)', color: 'var(--text-primary)', borderRadius: 2, padding: '0 1px' }}>
                         {snippet.slice(matchStart, matchStart + matchLen)}
                       </mark>
@@ -638,7 +641,7 @@ function SearchContent() {
                 })()}
 
                 {/* Status badges row */}
-                {(bill.has_public_hearing || bill.committee_passed || bill.bipartisan === false) && (
+                {(bill.has_public_hearing || bill.committee_passed || (bill.bipartisan === false && bill.majority_sponsor === false && ['D', 'R', 'I'].includes(bill.prime_party))) && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 1 }}>
                     {bill.has_public_hearing && (
                       // BUG FIX: replaced var(--teal-mid) which is not defined in globals.css
@@ -649,7 +652,7 @@ function SearchContent() {
                         <Check size={9} aria-hidden="true" strokeWidth={3} /> COMM. PASS
                       </span>
                     )}
-                    {bill.bipartisan === false && (
+                    {(bill.bipartisan === false && bill.majority_sponsor === false && ['D', 'R', 'I'].includes(bill.prime_party)) && (
                       <span style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', fontStyle: 'italic' }}>Minority Only</span>
                     )}
                   </div>

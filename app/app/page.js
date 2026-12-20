@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills, isPlaceholderBill } from '../lib/source-test-bills.cjs'
 import { STAGE_SHORT } from '../lib/stages'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -109,16 +110,16 @@ export default function HomePage() {
 
     // 7D.3: bill-only count helper (excludes resolutions / memorials).
     const billCount = (extra) => {
-      let q = supabase.from('bills').select('bill_id', { count: 'exact', head: true })
+      let q = withVerifiedBills(supabase.from('bills').select('bill_id', { count: 'exact', head: true }))
         .eq('session', SESSION).eq('legislation_type', 'bill')
       if (extra) q = extra(q)
       return q
     }
 
     const queries = [
-      supabase
+      withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber, category, committee_name, prime_sponsor, prime_party, has_public_hearing, committee_passed, bipartisan, stalled, pulled_from_rules, hearing_date, confidence_label')
+        .select('bill_id, bill_number, title, final_score, stage, chamber, category, committee_name, prime_sponsor, prime_party, has_public_hearing, committee_passed, bipartisan, stalled, pulled_from_rules, hearing_date, confidence_label'))
         .eq('session', SESSION)
         // AUDIT-2 F6 (2026-07-03): bill-only, parity with outcomes + PublicHome.
         // 300 scored resolutions/memorials exist this session; without this a
@@ -176,7 +177,7 @@ export default function HomePage() {
     // stay global in tracked_bills (so historical context is preserved when
     // you flip the session picker), but the dashboard only shows watches for
     // the session you're actually looking at.
-    const wl = (wlResult.data || []).filter(w => w.bills && w.bills.session === SESSION)
+    const wl = (wlResult.data || []).filter(w => w.bills && !isPlaceholderBill(w.bills) && w.bills.session === SESSION)
     setWatchlist(wl)
 
     setTotalBills(totalRes.count || 0)
@@ -251,9 +252,9 @@ export default function HomePage() {
     // multi-session list it used to build had no other reader.)
     const next = nextBiennium.session
     if (!next) return
-    const { count } = await supabase
+    const { count } = await withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id', { count: 'exact', head: true })
+      .select('bill_id', { count: 'exact', head: true }))
       .eq('session', next)
       .limit(1)
     if (count && count > 0) {

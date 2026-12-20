@@ -4,6 +4,20 @@ on:
   schedule:
     - cron: '23 10 1 * *'  # avoid the top-of-hour scheduling peak
   workflow_dispatch:
+    inputs:
+      enrich_bios:
+        description: 'Also run biography enrichment after refreshing directories'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legislative-sync
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   bio-sync:
@@ -16,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Verify sync regression tests
+        run: npm test
       - name: Install root dependencies
         run: npm ci
       - name: Install app dependencies
@@ -26,7 +42,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node app/lib/sync-rosters.js
+      - name: Refresh session committee seats
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node app/lib/sync-committee-seats.js
       - name: Run bio enrichment
+        if: github.event_name == 'schedule' || inputs.enrich_bios
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
