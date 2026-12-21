@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills, isPlaceholderBill } from '../../lib/source-test-bills.cjs'
 /**
  * Vector | WA — /committees (Phase 11.1 rebuild)
  *
@@ -14,7 +15,7 @@
  *
  * Brand guide: Vector | WA Brand Guide v1.2.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '../../lib/supabase'
@@ -25,6 +26,8 @@ import Nav from '../components/Nav'
 import PublicNav from '../components/PublicNav'
 import ScoreBadge from '../components/ScoreBadge'
 import VectorLoader from '../components/VectorLoader'
+import LoadErrorCard from '../components/LoadErrorCard'
+import { sessionRoster, sessionCommittees } from '../../lib/session-roster.cjs'
 
 import { STAGE_SHORT } from '../../lib/stages'
 import {
@@ -51,16 +54,17 @@ function fmtDayLabel(dateStr) {
 }
 
 function bucketize(dateStr) {
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const d = new Date(dateStr + 'T00:00:00')
+  const washingtonDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const today = new Date(washingtonDate + 'T00:00:00Z')
+  const d = new Date(dateStr + 'T00:00:00Z')
   const diffDays = Math.floor((d - today) / (1000 * 60 * 60 * 24))
   if (diffDays <= 0) return 'Today'
   // "This Week" = today → end of current week (Sunday)
   const endOfWeek = new Date(today)
-  endOfWeek.setDate(today.getDate() + (7 - today.getDay()))
+  endOfWeek.setUTCDate(today.getUTCDate() + (7 - today.getUTCDay()) % 7)
   if (d <= endOfWeek) return 'This Week'
   const twoWeeksOut = new Date(today)
-  twoWeeksOut.setDate(today.getDate() + 14)
+  twoWeeksOut.setUTCDate(today.getUTCDate() + 14)
   if (d <= twoWeeksOut) return 'Next 2 Weeks'
   return 'Later'
 }
@@ -83,6 +87,8 @@ export default function CommitteesPage() {
   // Calendar state
   const [meetings, setMeetings] = useState([])
   const [meetingLoading, setMeetingLoading] = useState(true)
+  const [meetingError, setMeetingError] = useState(false)
+  const [committeeError, setCommitteeError] = useState(false)
   const [committeeSlugs, setCommitteeSlugs] = useState({}) // {name|chamber: slug}
 
   // Thread 103 — watched bills for "YOUR BILLS" section
@@ -99,6 +105,8 @@ export default function CommitteesPage() {
   // query per expansion, top 20 by score) instead of held in state from
   // the bulk load. expandedLoading drives the inline loader.
   const [expandedLoading, setExpandedLoading] = useState(false)
+  const [expandedError, setExpandedError] = useState(false)
+  const expansionRequest = useRef(0)
   const [committeeLoading, setCommitteeLoading] = useState(true)
 
   // Thread 103 — fetch watched bills when user is logged in.
@@ -108,74 +116,103 @@ export default function CommitteesPage() {
   // bills .in() query — bills is anon-readable, and the 200-item local
   // cap stays far under the 1000-row PostgREST limit.
   useEffect(() => {
-    if (viewerLoading) return
-    if (!user && !capabilities.canSave) return
+    let cancelled = false
+    setWatchedBillIds(new Set()); setWatchedBillDetails({})
+    if (viewerLoading || (!user && !capabilities.canSave)) return
     async function loadWatched() {
       if (user) {
         const { data } = await watchlistStore(user).list({
           select: 'bill_id, bills(bill_id, bill_number, title, chamber, final_score)',
           ordered: false,
         })
-        const ids = new Set((data || []).map(d => d.bill_id))
+        if (cancelled) return
+        const visibleRows = (data || []).filter(d => d.bills && !isPlaceholderBill(d.bills))
+        const ids = new Set(visibleRows.map(d => d.bill_id))
         setWatchedBillIds(ids)
         const byId = {}
-        ;(data || []).forEach(d => { if (d.bills) byId[d.bill_id] = d.bills })
+        visibleRows.forEach(d => { byId[d.bill_id] = d.bills })
         setWatchedBillDetails(byId)
         return
       }
       const { data: idRows } = await watchlistStore(user).ids()
+      if (cancelled) return
       const localIds = (idRows || []).map(d => d.bill_id)
-      setWatchedBillIds(new Set(localIds))
       const byId = {}
       if (localIds.length > 0) {
-        const { data: billRows } = await supabase
+        const { data: billRows } = await withVerifiedBills(supabase
           .from('bills')
-          .select('bill_id, bill_number, title, chamber, final_score')
+          .select('bill_id, bill_number, title, chamber, final_score'))
           .in('bill_id', localIds)
-        ;(billRows || []).forEach(b => { byId[b.bill_id] = b })
+        ;(billRows || []).filter(b => !isPlaceholderBill(b)).forEach(b => { byId[b.bill_id] = b })
       }
-      setWatchedBillDetails(byId)
+      if (!cancelled) {
+        setWatchedBillIds(new Set(Object.keys(byId)))
+        setWatchedBillDetails(byId)
+      }
     }
-    loadWatched()
-  }, [user?.id, viewerLoading])
+    loadWatched().catch(() => { if (!cancelled) { setWatchedBillIds(new Set()); setWatchedBillDetails({}) } })
+    return () => { cancelled = true }
+  }, [user?.id, viewerLoading, capabilities.canSave])
 
-  // Load committees (for slug lookups)
+  // Load committees (for slug lookups). The reviewed directory fences current-session links.
   useEffect(() => {
+    let cancelled = false
+    const announced = sessionCommittees(SESSION)
+    setCommitteeSlugs(Object.fromEntries(announced.map(c => [`${c.name}|${c.chamber}`, c.slug])))
+    if (sessionRoster(SESSION)) return
     async function load() {
       const { data } = await supabase.from('committees').select('name, chamber, slug')
       const map = {}
       ;(data || []).forEach(c => { map[`${c.name}|${c.chamber}`] = c.slug })
-      setCommitteeSlugs(map)
+      if (!cancelled) setCommitteeSlugs(map)
     }
-    load()
-  }, [])
+    load().catch(() => {})
+    return () => { cancelled = true }
+  }, [SESSION])
 
   // Load meetings
   useEffect(() => {
+    let cancelled = false
+    setMeetingLoading(true)
+    setMeetingError(false)
+    setMeetings([])
     async function load() {
-      const today = new Date().toISOString().split('T')[0]
-      const { data } = await supabase
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+      const { data, error } = await supabase
         .from('committee_meetings')
         .select(`
           id, committee_id, committee_name, chamber, is_joint,
           meeting_date, meeting_time, location, meeting_type, agenda_url,
           meeting_agenda_items(id, bill_id)
         `)
+        .eq('session', SESSION)
         .gte('meeting_date', today)
         .order('meeting_date', { ascending: true })
         .order('meeting_time', { ascending: true })
         .limit(300)
 
+      if (cancelled) return
+      setMeetingError(!!error)
       setMeetings(data || [])
       setMeetingLoading(false)
     }
-    load()
-  }, [])
+    load().catch(() => { if (!cancelled) { setMeetingError(true); setMeetingLoading(false) } })
+    return () => { cancelled = true }
+  }, [SESSION])
+
+  // Invalidate pending bill expansions on session/view/filter changes and unmount.
+  useEffect(() => {
+    expansionRequest.current++
+    setExpanded(null); setExpandedBills([]); setExpandedLoading(false); setExpandedError(false)
+    return () => { expansionRequest.current++ }
+  }, [SESSION, view, chamberFilter])
 
   // Load by-committee aggregation (only when user flips view; re-runs on session change)
   useEffect(() => {
     if (view !== 'by-committee') return
+    let cancelled = false
     setCommitteeLoading(true)
+    setCommitteeError(false)
     setCommittees([])
     setRulesQueue([])
     // Reset any stale expansion when the source data is about to refresh.
@@ -194,7 +231,10 @@ export default function CommitteesPage() {
         .select('name, chamber, bill_count, committee_passes, hearing_count, high_score_count, stalled_count, avg_score, top_score, pass_rate, is_rules, slug')
         .eq('session', SESSION)
 
-      if (error || !data) { setCommitteeLoading(false); return }
+      if (cancelled) return
+      if (error || !data) { setCommitteeError(true); setCommitteeLoading(false); return }
+      const announced = sessionCommittees(SESSION)
+      const records = announced.length ? announced.map(c => ({ ...c, bill_count: 0, committee_passes: 0, hearing_count: 0, high_score_count: 0, stalled_count: 0, avg_score: 0, top_score: 0, pass_rate: 0, ...data.find(r => r.name === c.name && r.chamber === c.chamber), slug: c.slug, is_rules: c.is_rules })) : data
 
       // Thread 15.3 procedural-shelf override, preserved as defense-in-depth.
       // `Rules 2 Review` IS currently flagged is_rules=true in the committees
@@ -206,7 +246,7 @@ export default function CommitteesPage() {
         row.is_rules || PROCEDURAL_SHELF_NAMES.has((row.name || '').toLowerCase())
 
       const policy = [], rules = []
-      for (const row of data) {
+      for (const row of records) {
         const item = {
           key: row.name + '|' + row.chamber,
           name: row.name,
@@ -228,7 +268,8 @@ export default function CommitteesPage() {
       setRulesQueue(rules)
       setCommitteeLoading(false)
     }
-    load()
+    load().catch(() => { if (!cancelled) { setCommitteeError(true); setCommitteeLoading(false) } })
+    return () => { cancelled = true }
   }, [view, SESSION])
 
   // Thread 70 — lazy-fetch the top 20 bills for the expanded committee.
@@ -237,7 +278,9 @@ export default function CommitteesPage() {
   // state without a network call. Toggling between committees fires one
   // bounded query (~20 rows) per expansion.
   async function handleExpand(name, chamber) {
+    const request = ++expansionRequest.current
     const key = name + '|' + chamber
+    setExpandedError(false)
     if (expanded === key) {
       setExpanded(null); setExpandedBills([]); setExpandedLoading(false)
       return
@@ -245,16 +288,23 @@ export default function CommitteesPage() {
     setExpanded(key)
     setExpandedBills([])
     setExpandedLoading(true)
-    const { data } = await supabase
-      .from('bills')
-      .select('bill_id, bill_number, title, final_score, stage, chamber')
-      .eq('session', SESSION)
-      .eq('committee_name', name)
-      .eq('chamber', chamber)
-      .order('final_score', { ascending: false })
-      .limit(20)
-    setExpandedBills(data || [])
-    setExpandedLoading(false)
+    try {
+      const { data, error } = await withVerifiedBills(supabase
+        .from('bills')
+        .select('bill_id, bill_number, title, final_score, stage, chamber'))
+        .eq('session', SESSION)
+        .eq('committee_name', name)
+        .eq('chamber', chamber)
+        .order('final_score', { ascending: false })
+        .limit(20)
+      if (request !== expansionRequest.current) return
+      if (error) throw error
+      setExpandedBills(data || [])
+    } catch {
+      if (request === expansionRequest.current) setExpandedError(true)
+    } finally {
+      if (request === expansionRequest.current) setExpandedLoading(false)
+    }
   }
 
   // Thread 103 — cross-reference meetings against watchlist (client-side, no extra query)
@@ -316,9 +366,15 @@ export default function CommitteesPage() {
             Committees
           </h1>
           <div style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-            {view === 'calendar' ? `${filteredMeetings.length} meetings` : `${committees.length} committees`}
+            {view === 'calendar'
+              ? (meetingError ? 'Meetings unavailable' : meetingLoading ? 'Loading…' : `${filteredMeetings.length} meetings`)
+              : (committeeError ? 'Committee activity unavailable' : committeeLoading ? 'Loading…' : `${[...committees, ...rulesQueue].filter(c => chamberFilter === 'All' || c.chamber === chamberFilter).length} committees`)}
           </div>
         </div>
+
+        {sessionRoster(SESSION) && <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 10 }}>
+          {sessionRoster(SESSION).committeeNotice}
+        </div>}
 
         {/* View toggle: Calendar / By Committee */}
         <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -353,62 +409,22 @@ export default function CommitteesPage() {
       {/* CALENDAR VIEW */}
       {view === 'calendar' && (
         <div style={{ padding: '12px 16px' }}>
-          {meetingLoading ? (
+          {meetingError ? <LoadErrorCard label="committee meetings" /> : meetingLoading ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: '48px 0' }}>
               <VectorLoader label="Loading meetings" />
             </div>
           ) : filteredMeetings.length === 0 ? (
-            isInterimPeriod() ? (
-              (() => {
-                const current = getCurrentBiennium()
-                const next = getNextBiennium()
-                // getNextBiennium falls back to current when BIENNIUMS hasn't been
-                // extended. Detect and fall back to generic copy so we never say
-                // "dark until <current's start>" (which would be in the past).
-                const hasRealNext = next && current && next.session !== current.session
-                const daysAway = hasRealNext ? daysUntil(next.start) : null
-                const pastLabel = bienniumShortLabel(current?.session)
-                const nextShort = hasRealNext ? bienniumShortLabel(next.session) : ''
-                return (
-                  <div style={{
-                    padding: '40px 20px', textAlign: 'center',
-                    background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-                  }}>
-                    <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 6 }}>
-                      {hasRealNext
-                        ? `The legislative calendar is dark until ${formatSessionDate(next.start)}.`
-                        : 'The legislative calendar is dark until the next session convenes.'}
-                    </div>
-                    {hasRealNext && daysAway !== null && (
-                      <div style={{ fontSize: 11, color: 'var(--text-faint)', marginBottom: 14 }}>
-                        {daysAway} days until the {nextShort} session convenes.
-                      </div>
-                    )}
-                    <button onClick={() => setView('by-committee')} style={{
-                      padding: '7px 14px', fontSize: 11, fontWeight: 600,
-                      background: 'transparent', color: 'var(--teal)',
-                      border: '1px solid var(--teal)', borderRadius: 6,
-                      cursor: 'pointer', fontFamily: 'var(--font-mono)',
-                      letterSpacing: '0.04em', textTransform: 'uppercase',
-                    }}>
-                      Browse {pastLabel || current?.session} committee activity →
-                    </button>
-                  </div>
-                )
-              })()
-            ) : (
-              <div style={{
-                padding: '40px 20px', textAlign: 'center',
-                background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
-              }}>
-                <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 6 }}>
-                  No scheduled meetings in the next two weeks.
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                  Meetings populate as committees post agendas.
-                </div>
+            <div style={{ padding: '40px 20px', textAlign: 'center', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+              <div style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 6 }}>
+                No upcoming {chamberFilter === 'All' ? '' : `${chamberFilter} `}meetings listed for {SESSION}.
               </div>
-            )
+              <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
+                Meetings appear as schedules are published. Interim work sessions can be scheduled before the Legislature convenes.
+              </div>
+              <button onClick={() => setView('by-committee')} style={{ marginTop: 14, padding: '7px 14px', fontSize: 11, background: 'transparent', color: 'var(--teal)', border: '1px solid var(--teal)', borderRadius: 6, cursor: 'pointer' }}>
+                Browse {SESSION} committees →
+              </button>
+            </div>
           ) : (
             <>
             {/* ER-B4 (A8) — interim context banner. During the interim the WA
@@ -545,8 +561,9 @@ export default function CommitteesPage() {
       {/* BY COMMITTEE VIEW — Thread 70 rewrites this to consume the
           v_committee_stats_by_session view. handleExpand is a parent-scope
           callback so it can hit supabase + SESSION for the lazy bill fetch. */}
-      {view === 'by-committee' && (
+      {view === 'by-committee' && (committeeError ? <LoadErrorCard label="committee activity" style={{ margin: 16 }} /> :
         <ByCommitteeView
+          session={SESSION}
           committees={committees}
           rulesQueue={rulesQueue}
           loading={committeeLoading}
@@ -555,6 +572,7 @@ export default function CommitteesPage() {
           expanded={expanded}
           expandedBills={expandedBills}
           expandedLoading={expandedLoading}
+          expandedError={expandedError}
           handleExpand={handleExpand}
           slugs={committeeSlugs}
           router={router}
@@ -668,8 +686,8 @@ function MeetingCard({ m, highlight, onClick, myBillCount }) {
 
 // ── By-Committee legacy view (extracted into a subcomponent) ─────────────────
 
-function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortBy, setSortBy, expanded, expandedBills, expandedLoading, handleExpand, slugs, router }) {
-  const filtered = chamberFilter === 'All' || chamberFilter === 'Joint'
+function ByCommitteeView({ session, committees, rulesQueue, loading, chamberFilter, sortBy, setSortBy, expanded, expandedBills, expandedLoading, expandedError, handleExpand, slugs, router }) {
+  const filtered = chamberFilter === 'All'
     ? committees
     : committees.filter(c => c.chamber === chamberFilter)
 
@@ -683,7 +701,7 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
     })
   }, [filtered, sortBy])
 
-  const filteredRules = chamberFilter === 'All' || chamberFilter === 'Joint'
+  const filteredRules = chamberFilter === 'All'
     ? rulesQueue
     : rulesQueue.filter(c => c.chamber === chamberFilter)
 
@@ -701,48 +719,12 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
     return <VectorLoader label="Loading committees" />
   }
 
-  // Sub-task 3 — date anchor above the sort row so By-Committee never looks
-  // rootless. During interim we remind the viewer they're reading last-session
-  // data; during active session we surface the day count (and during the
-  // pre-filing window we show a countdown to gavel-in). All labels derive from
-  // getCurrentBiennium() / getNextBiennium() so they auto-roll each cycle.
-  const _interim = isInterimPeriod()
-  const _biennium = getCurrentBiennium()
-  const _nextBiennium = getNextBiennium()
-  // Guard against getNextBiennium() falling back to current when BIENNIUMS
-  // hasn't been extended (e.g., post-2028 sine die before the 2029-30 entry
-  // is filed). Without this, forward-looking copy loops back to the current
-  // biennium's label and reads as nonsense.
-  const _hasRealNext = _nextBiennium && _biennium && _nextBiennium.session !== _biennium.session
-  const _dayOfSession = dayOfSessionOrNull()
-  const _currentLabel = bienniumShortLabel(_biennium?.session)
-  const _nextLabel = _hasRealNext ? bienniumShortLabel(_nextBiennium.session) : ''
+  const _interim = isInterimPeriod() && !sessionRoster(session)
 
   return (
     <>
-      {/* Session date anchor */}
-      <div style={{
-        padding: '10px 16px 4px', fontSize: 11, color: 'var(--text-faint)',
-        fontFamily: 'var(--font-mono)', letterSpacing: '0.04em',
-      }}>
-        {_interim ? (
-          <>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{_currentLabel} committee activity</span>
-            {' · session ended '}{formatSessionDate(_biennium.end)}
-          </>
-        ) : _dayOfSession ? (
-          <>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Live committee assignments</span>
-            {' · Day '}{_dayOfSession}{' of '}{_biennium.session}{' session'}
-          </>
-        ) : (
-          <>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{_biennium.session} committee assignments</span>
-            {' · session convenes '}{formatSessionDate(_biennium.start)}
-          </>
-        )}
-      </div>
-
+      <div style={{ padding: '8px 16px', fontSize: 12, color: 'var(--text-muted)' }}>{session} · {sessionRoster(session) ? 'Announced committee directory' : 'Committee activity'}</div>
+      {filtered.length + filteredRules.length === 0 && <div style={{ padding: '16px', fontSize: 13, color: 'var(--text-muted)' }}>No {chamberFilter === 'All' ? '' : `${chamberFilter} `}committees listed in this {sessionRoster(session) ? 'announced directory' : 'session'}.</div>}
       {/* Sort buttons */}
       <div style={{ padding: '8px 16px 4px', display: 'flex', gap: 6 }}>
         {[['bills', 'By Size'], ['score', 'By Score'], ['passed', 'Pass Rate'], ['name', 'A-Z']].map(([val, label]) => (
@@ -815,7 +797,8 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
                       Loading bills…
                     </div>
                   )}
-                  {!expandedLoading && expandedBills.length === 0 && (
+                  {expandedError && <LoadErrorCard label="this committee’s bills" />}
+                  {!expandedLoading && !expandedError && expandedBills.length === 0 && (
                     <div style={{
                       padding: '12px 10px', fontSize: 11, color: 'var(--text-faint)',
                       fontFamily: 'var(--font-mono)', letterSpacing: '0.04em',
@@ -823,7 +806,7 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
                       No bills returned for this committee.
                     </div>
                   )}
-                  {!expandedLoading && expandedBills.map(bill => (
+                  {!expandedLoading && !expandedError && expandedBills.map(bill => (
                     <Link key={bill.bill_id} href={'/bill/' + bill.bill_id} prefetch={false} style={{
                       display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px',
                       borderRadius: 6, cursor: 'pointer', transition: 'background 0.15s',
@@ -855,7 +838,7 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
       </div>
 
       {/* RULES / FLOOR QUEUE — re-labeled during interim since there's no live
-          floor activity; these are 2025-26 bills that got stuck in Rules at
+          floor activity; these are bills from the selected session that remained in Rules at
           sine die. Active-session copy is preserved unchanged. */}
       {filteredRules.length > 0 && (
         <div style={{ padding: '4px 16px 12px' }}>
@@ -882,7 +865,7 @@ function ByCommitteeView({ committees, rulesQueue, loading, chamberFilter, sortB
               : `Passed their policy committee, queued in Rules for a floor vote. Being in the queue doesn't guarantee one — many die here when the session clock runs out.`}
           </div>
           {filteredRules.map(cmte => (
-            <div key={cmte.key} onClick={() => handleExpand(cmte.name, cmte.chamber)} style={{
+            <div key={cmte.key} onClick={(e) => openDetail(e, cmte)} style={{
               background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
               padding: '14px', cursor: 'pointer', marginBottom: 6,
             }}>

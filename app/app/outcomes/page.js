@@ -1,5 +1,6 @@
 'use client'
 
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
 // Long-shots display filter: bills with trajectory < LONG_SHOTS_CUTOFF that
 // nonetheless cleared at least one chamber. Display-only threshold tied to
 // methodology copy, NOT an input to scoreBill(). See DATA_FRESHNESS_AUDIT #20.
@@ -55,9 +56,9 @@ export default function OutcomesPage() {
       let page = 0
       const PAGE_SIZE = 1000
       while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await withVerifiedBills(supabase
           .from('bills')
-          .select('bill_id, bill_number, title, final_score, stage, chamber, category, prime_sponsor, prime_party, confidence_label, stalled, signal_tier, governor_action, bipartisan_index, chair_alignment, cross_aisle_count, sponsor_track_record')
+          .select('bill_id, bill_number, title, final_score, stage, chamber, category, prime_sponsor, prime_party, confidence_label, stalled, signal_tier, governor_action, bipartisan_index, chair_alignment, cross_aisle_count, sponsor_track_record'))
           .eq('session', SESSION)
           .eq('legislation_type', 'bill')
           .not('final_score', 'is', null)

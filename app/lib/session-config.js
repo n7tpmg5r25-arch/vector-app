@@ -6,6 +6,35 @@
 
 import BIENNIUMS from './session-calendar.json'
 
+const washingtonFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
+})
+
+/** Washington's calendar date, independent of the browser/server time zone. */
+export function getWashingtonDate(now = new Date()) {
+  const parts = Object.fromEntries(washingtonFormatter.formatToParts(now).map(p => [p.type, p.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
+// Date-only arithmetic uses UTC as a calendar-day index, not a local instant.
+const calendarDay = date => Date.parse(`${date}T00:00:00Z`) / 86400000
+const annualWindows = biennium => Object.values(biennium.years || {}).sort((a, b) => a.start.localeCompare(b.start))
+
+/** Published annual window, or the constitutional regular-session estimate. */
+export function getAnnualSessionWindow(year) {
+  const configured = BIENNIUMS.find(b => b.years?.[year])?.years[year]
+  if (configured) return { ...configured, total: calendarDay(configured.end) - calendarDay(configured.start) + 1 }
+  const januaryFirst = new Date(Date.UTC(year, 0, 1))
+  const secondMonday = 8 + ((8 - januaryFirst.getUTCDay()) % 7)
+  const start = new Date(Date.UTC(year, 0, secondMonday))
+  const total = year % 2 === 1 ? 105 : 60
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: new Date(start.getTime() + (total - 1) * 86400000).toISOString().slice(0, 10),
+    total, estimated: true,
+  }
+}
+
 // -- Biennium definitions --------------------------------
 // Each entry: { session, start, end, prefilingOpens }
 // Stored in session-calendar.json so Node sync jobs use these same dates.
@@ -46,61 +75,61 @@ export function hasRollCallData(session) {
 // -- Derived helpers -------------------------------------
 
 /** Current biennium session string, e.g. '2025-2026' or '2027-2028'
- *  Switches to the next biennium when pre-filing opens (typically Dec 1),
- *  NOT when the session starts (Jan 13). Pre-filing is when lobbyists
+ *  Switches to the next biennium when pre-filing opens (on the published date),
+ *  NOT when the January session starts. Pre-filing is when lobbyists
  *  begin scanning new bills -- the app should default to the new session
  *  as soon as there's something to see. */
-export function getCurrentSession() {
-  const now = new Date()
+export function getCurrentSession(now = new Date()) {
+  const today = getWashingtonDate(now)
   // Walk backwards; first biennium whose pre-filing date (or start) <= today wins
   for (let i = BIENNIUMS.length - 1; i >= 0; i--) {
     const trigger = BIENNIUMS[i].prefilingOpens || BIENNIUMS[i].start
-    if (now >= new Date(trigger)) return BIENNIUMS[i].session
+    if (today >= trigger) return BIENNIUMS[i].session
   }
   return BIENNIUMS[0].session
 }
 
 /** Next biennium entry (the one after the current session) */
-export function getNextBiennium() {
-  const cur = getCurrentSession()
+export function getNextBiennium(now = new Date()) {
+  const cur = getCurrentSession(now)
   const idx = BIENNIUMS.findIndex(b => b.session === cur)
   return BIENNIUMS[idx + 1] || BIENNIUMS[idx]
 }
 
 /** Current biennium entry */
-export function getCurrentBiennium() {
-  const cur = getCurrentSession()
+export function getCurrentBiennium(now = new Date()) {
+  const cur = getCurrentSession(now)
   return BIENNIUMS.find(b => b.session === cur) || BIENNIUMS[0]
 }
 
 /** All sessions with bill data (current + historical), newest first.
  *  Future biennia are filtered out until prefiling has opened, so
- *  session pickers don't advertise an empty session before Dec 1
+ *  session pickers don't advertise an empty session before the published opening
  *  of the rollover year. Single source of truth -- replaces the
  *  `const SESSIONS = ['2025-2026', '2023-2024', '2021-2022']`
  *  arrays that used to live in page files. */
-export function getAllSessions() {
-  const now = new Date()
+export function getAllSessions(now = new Date()) {
+  const today = getWashingtonDate(now)
   const visibleBienniums = BIENNIUMS
-    .filter(b => now >= new Date(b.prefilingOpens || b.start))
+    .filter(b => today >= (b.prefilingOpens || b.start))
     .map(b => b.session)
     .reverse() // newest first
   return [...visibleBienniums, ...HISTORICAL_SESSIONS]
 }
 
-/** True when the legislature is NOT in active session */
-export function isInterimPeriod() {
-  const now = new Date()
-  const biennium = getCurrentBiennium()
-  // Interim = after current session end AND before next session start
-  return now > new Date(biennium.end)
+/** True after an annual session ends, until the next annual session starts.
+ *  Prefiling for a new biennium is separate: its new bills are not carryovers. */
+export function isInterimPeriod(now = new Date()) {
+  const biennium = getCurrentBiennium(now)
+  const today = getWashingtonDate(now)
+  const windows = annualWindows(biennium)
+  const started = windows.filter(year => year.start <= today).at(-1)
+  return !!started && today > started.end
 }
 
 /** True when the legislature is past the final sine die of the current
- *  biennium. In the current BIENNIUMS shape, biennium.end IS the final
- *  sine die so this is functionally equivalent to isInterimPeriod() --
- *  but kept as a semantically explicit helper so call sites can read
- *  "post-biennium-close" intent without having to know the data shape.
+ *  biennium. Unlike isInterimPeriod(), the break between its two annual
+ *  sessions is not a biennium close.
  *
  *  Use this to distinguish:
  *    - Intra-biennium interim (long-session sine die -> short-session
@@ -110,10 +139,10 @@ export function isInterimPeriod() {
  *
  *  Thread 18 (2026-04-26).
  */
-export function isPostBienniumClose() {
-  const b = getCurrentBiennium()
+export function isPostBienniumClose(now = new Date()) {
+  const b = getCurrentBiennium(now)
   if (!b || !b.end) return false
-  return new Date() > new Date(b.end)
+  return getWashingtonDate(now) > b.end
 }
 
 /** Most recent session whose sine die has passed. Used by interim-aware
@@ -133,11 +162,11 @@ export function isPostBienniumClose() {
  *
  *  Thread 24 (2026-04-26).
  */
-export function getMostRecentClosedSession() {
-  const all = getAllSessions()
+export function getMostRecentClosedSession(now = new Date()) {
+  const all = getAllSessions(now)
   if (all.length === 0) return null
-  if (isPostBienniumClose()) return getCurrentSession()
-  const cur = getCurrentSession()
+  if (isPostBienniumClose(now)) return getCurrentSession(now)
+  const cur = getCurrentSession(now)
   for (const s of all) {
     if (s !== cur) return s
   }
@@ -158,10 +187,10 @@ export function getMostRecentClosedSession() {
  *
  *  Thread 24 (2026-04-26).
  */
-export function getClosedSessions() {
-  const all = getAllSessions()
-  if (isPostBienniumClose()) return all
-  const cur = getCurrentSession()
+export function getClosedSessions(now = new Date()) {
+  const all = getAllSessions(now)
+  if (isPostBienniumClose(now)) return all
+  const cur = getCurrentSession(now)
   return all.filter((s) => s !== cur)
 }
 
@@ -176,62 +205,45 @@ export function getClosedSessions() {
  *  array-shape three call sites in generate-pdf were using. Only
  *  consumers of this function were in generate-pdf; the object-shape
  *  had no real readers. */
-export function getSessionCutoffs() {
-  const b = getCurrentBiennium()
-  const now = new Date()
-
-  // WA Legislature cutoff milestones. Update when the next biennium's
-  // calendar is published (typically fall before).
-  let raw = []
-  if (b.session === '2025-2026') {
-    raw = [
-      { label: 'Policy Cutoff',         date: '2026-02-06' },
-      { label: 'Fiscal Cutoff',         date: '2026-02-17' },
-      { label: 'Floor Cutoff',          date: '2026-03-02' },
-      { label: 'Opposite Floor Cutoff', date: '2026-03-10' },
-    ]
-  } else if (b.session === '2027-2028') {
-    // 2027 = long session (105 days) starting Jan 13 2027.
-    // DATES BELOW ARE ESTIMATES based on the cadence of the 2021 and
-    // 2023 long sessions (policy ~Day 36, fiscal ~Day 43, floor ~Day
-    // 56, opposite floor ~Day 76). REPLACE with official dates when
-    // WA Leg publishes the 2027 calendar (typically fall 2026).
-    raw = [
-      { label: 'Policy Cutoff',         date: '2027-02-19' }, // ESTIMATE
-      { label: 'Fiscal Cutoff',         date: '2027-02-26' }, // ESTIMATE
-      { label: 'Floor Cutoff',          date: '2027-03-10' }, // ESTIMATE
-      { label: 'Opposite Floor Cutoff', date: '2027-03-31' }, // ESTIMATE
-    ]
-  }
-  // Unknown biennium -> empty array. .filter() on [] is safe.
-
-  return raw.map(m => ({
-    ...m,
-    dateFormatted: formatSessionDate(m.date),
-    passed: new Date(m.date) < now,
-    daysLeft: daysUntil(m.date),
+export function getSessionCutoffs(now = new Date()) {
+  const b = getCurrentBiennium(now)
+  const today = getWashingtonDate(now)
+  // After the long session, show the coming short session's published dates.
+  const annual = annualWindows(b).find(year => year.end >= today)
+  if (!annual) return []
+  const raw = [
+    ['Policy Cutoff', annual.committee], ['Fiscal Cutoff', annual.fiscal],
+    ['House of Origin Cutoff', annual.floor],
+    ['Opposite Policy Cutoff', annual.opposite],
+    ['Opposite Fiscal Cutoff', annual.oppositeFiscal],
+    ['Opposite House Cutoff', annual.oppositeFloor],
+  ].filter(([, date]) => date)
+  // Estimates for an unpublished year are not official deadlines.
+  if (annual.estimated && !annual.source) return []
+  return raw.map(([label, date]) => ({
+    label: label + (annual.status === 'draft' ? ' (draft)' : ''), date,
+    estimated: !!annual.estimated, source: annual.source || null,
+    dateFormatted: formatSessionDate(date), passed: date < today,
+    daysLeft: daysUntil(date, now),
   }))
 }
 
-/** Days until a date string; 0 if passed */
-export function daysUntil(dateStr) {
-  const diff = new Date(dateStr) - new Date()
-  return Math.max(0, Math.ceil(diff / 86400000))
+/** Calendar-day difference in Washington, including daylight-saving changes. */
+export function daysUntil(dateStr, now = new Date()) {
+  return Math.max(0, calendarDay(dateStr) - calendarDay(getWashingtonDate(now)))
 }
 
-/** Format a date string as "January 13, 2027" (timezone-safe).
+/** Format a date string as "January 11, 2027" (timezone-safe).
  *  Returns "session dates TBD" when dateStr is null/undefined/malformed --
  *  prevents crashes on interim pages when a future biennium hasn't yet
  *  been populated in BIENNIUMS. */
 export function formatSessionDate(dateStr) {
   if (!dateStr || typeof dateStr !== 'string') return 'session dates TBD'
-  const parts = dateStr.split('-').map(Number)
-  if (parts.length !== 3 || parts.some(isNaN)) return 'session dates TBD'
-  const [y, m, d] = parts
-  // Parse as local date to avoid UTC offset shifting the day
-  const dt = new Date(y, m - 1, d)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 'session dates TBD'
+  const dt = new Date(`${dateStr}T00:00:00Z`)
+  if (!Number.isFinite(dt.getTime()) || dt.toISOString().slice(0, 10) !== dateStr) return 'session dates TBD'
   return dt.toLocaleDateString('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric',
+    timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric',
   })
 }
 
@@ -245,14 +257,12 @@ export function bienniumShortLabel(session) {
 
 /** Day-of-session counter (1-indexed) for the current biennium, or null
  *  when not in active session. */
-export function dayOfSessionOrNull() {
-  const b = getCurrentBiennium()
-  if (!b) return null
-  const now = new Date()
-  const start = new Date(b.start)
-  const end = new Date(b.end)
-  if (now < start || now > end) return null
-  return Math.floor((now - start) / 86400000) + 1
+export function dayOfSessionOrNull(now = new Date()) {
+  const b = getCurrentBiennium(now)
+  const today = getWashingtonDate(now)
+  const annual = annualWindows(b).find(year => today >= year.start && today <= year.end)
+  if (!annual) return null
+  return calendarDay(today) - calendarDay(annual.start) + 1
 }
 
 // -- Convenience constants (for the current cycle) -------

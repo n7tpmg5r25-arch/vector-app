@@ -3,13 +3,13 @@ const assert = require('node:assert/strict');
 const { resolveSyncSession, pipelineContext } = require('../app/lib/sync-session.cjs');
 
 test('frontend and pipeline switch together when prefiling opens', () => {
-  const before = resolveSyncSession({}, new Date('2026-11-30T23:59:59Z'));
-  const after = resolveSyncSession({}, new Date('2026-12-01T00:00:00Z'));
+  const before = resolveSyncSession({}, new Date('2026-12-07T07:59:59Z'));
+  const after = resolveSyncSession({}, new Date('2026-12-07T08:00:00Z'));
   assert.equal(before.session, '2025-2026');
   assert.equal(after.session, '2027-2028');
   assert.equal(after.biennium, '2027-28');
   assert.equal(after.year, '2027');
-  assert.equal(after.prefilingOpens, '2026-12-01');
+  assert.equal(after.prefilingOpens, '2026-12-07');
 });
 
 test('both years resolve to the same database session', () => {
@@ -31,7 +31,7 @@ test('invalid or mismatched configuration fails before writing', () => {
 });
 
 test('nightly and frequent jobs target the same session through the annual cycle', () => {
-  for (const date of ['2026-12-01', '2027-01-11', '2027-06-01', '2027-12-01', '2028-01-10', '2028-07-01']) {
+  for (const date of ['2026-12-07', '2027-01-11', '2027-06-01', '2027-12-01', '2028-01-10', '2028-07-01']) {
     const now = new Date(`${date}T08:00:00Z`);
     const nightly = pipelineContext(now, { nightly: true });
     const frequent = pipelineContext(now);
@@ -50,7 +50,7 @@ test('interim cadence preserves the current biennium and force bypasses the gate
   assert.equal(context.run, false);
   assert.equal(pipelineContext(now, { force: true }).run, true);
   assert.equal(pipelineContext(new Date('2027-06-01T13:00:00Z')).run, true);
-  assert.equal(pipelineContext(new Date('2026-12-01T12:00:00Z')).run, true);
+  assert.equal(pipelineContext(new Date('2026-12-07T12:00:00Z')).run, true);
 });
 
 test('a missing future calendar fails instead of silently syncing an old biennium', () => {

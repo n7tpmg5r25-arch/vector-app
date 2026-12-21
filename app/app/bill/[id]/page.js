@@ -1,4 +1,8 @@
 'use client'
+import { withVerifiedBills } from '../../../lib/source-test-bills.cjs'
+import { isPrefiledBill } from '../../../lib/bill-period.cjs'
+import { getDisplaySummary } from '../../../lib/summary-display.cjs'
+import { formatLegislativeDate } from '../../../lib/sync-display.cjs'
 import { useEffect, useState, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -476,9 +480,9 @@ export default function BillDetailPage() {
   useEffect(() => {
     if (viewerLoading) return
     async function load() {
-      const { data: billData } = await supabase
+      const { data: billData } = await withVerifiedBills(supabase
         .from('bills')
-        .select('*')
+        .select('*'))
         .eq('bill_id', billId)
         .single()
       setBill(billData)
@@ -851,7 +855,9 @@ export default function BillDetailPage() {
   const velocityRising = sparkScores.length > 1 && score > sparkScores[0]
 
   // Confidence label styling (4 active tiers + 3 interim states)
-  const confLabel = bill.confidence_label || 'VERY LOW'
+  const prefiled = isPrefiledBill(bill)
+  const displaySummary = getDisplaySummary(bill)
+  const confLabel = prefiled ? 'PREFILED' : bill.confidence_label || 'VERY LOW'
 
   // T156: For LAW bills, suppress negative X-factors. They were scoring penalties
   // applied during session and are retroactively misleading on signed legislation.
@@ -1120,7 +1126,7 @@ export default function BillDetailPage() {
               )}
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              {['LAW', 'PASSED_CHAMBER', 'DEAD'].includes(confLabel)
+              {prefiled ? 'Prefiled · Awaiting the start of session' : ['LAW', 'PASSED_CHAMBER', 'DEAD'].includes(confLabel)
                 ? <>{confLabel === 'LAW' ? 'Signed into law' : confLabel === 'PASSED_CHAMBER' ? 'Passed chamber — did not become law' : 'Dead — session ended'}{bill.signal_tier && <> · Signal was <span style={{ color: bill.signal_tier === 'HIGH' ? 'var(--teal)' : bill.signal_tier === 'MODERATE' ? 'var(--gold)' : 'var(--text-faint)' }}>{bill.signal_tier}</span></>}</>
                 : <>{getBucketLabel(score).rate}% historical pass rate · <span style={{ color: confColor }}>{confLabel}</span> signal</>
               }
@@ -1269,8 +1275,8 @@ export default function BillDetailPage() {
             ...(isInterimPeriod() && ['DEAD','LAW','PASSED_CHAMBER'].includes(confLabel)
               ? [{ label: 'Session', value: `Ended ${formatSessionDate(getCurrentBiennium().end)}`, extraColor: 'var(--text-muted)' }]
               : [
-                { label: 'Hearing', value: bill.hearing_date ? new Date(bill.hearing_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'None scheduled' },
-                { label: 'To Cutoff', value: bill.days_to_cutoff != null ? (bill.days_to_cutoff > 10 ? 'Safe' : bill.days_to_cutoff > 0 ? `${bill.days_to_cutoff}d` : 'Passed') : '—',
+                { label: 'Hearing', value: bill.hearing_date ? formatLegislativeDate(bill.hearing_date) : 'None scheduled' },
+                { label: 'To Cutoff', value: prefiled ? 'Awaiting session' : bill.days_to_cutoff != null ? (bill.days_to_cutoff > 10 ? 'Safe' : bill.days_to_cutoff > 0 ? `${bill.days_to_cutoff}d` : 'Passed') : '—',
                   extraColor: bill.days_to_cutoff > 10 ? 'var(--teal)' : bill.days_to_cutoff > 0 ? 'var(--gold)' : 'var(--text-muted)' },
               ]),
             // T156: 'No vote yet' is misleading on terminal bills — the session is
@@ -1319,7 +1325,7 @@ export default function BillDetailPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <span
-                title="Based on how similar bills performed this biennium. Bills with this score became law at this rate."
+                title={prefiled ? 'Filed ahead of the session. Historical score bands are not a forecast for this bill.' : 'Based on completed calibration biennia. Bills with this score became law at this rate.'}
                 style={{
                 fontSize: 9, padding: '3px 10px', borderRadius: 10,
                 background: confLabel === 'HIGH' ? 'rgba(184,151,90,0.1)'
@@ -1336,7 +1342,7 @@ export default function BillDetailPage() {
                 cursor: 'help',
                 display: 'inline-flex', alignItems: 'center', gap: 4,
               }}>
-                {['LAW','DEAD','PASSED_CHAMBER'].includes(confLabel)
+                {prefiled ? 'Prefiled — session has not started' : ['LAW','DEAD','PASSED_CHAMBER'].includes(confLabel)
                   ? confLabel === 'LAW' ? 'Signed into law'
                   : confLabel === 'DEAD' ? 'Dead \u2014 did not pass'
                   : 'Passed chamber \u2014 did not become law'
@@ -1446,7 +1452,7 @@ export default function BillDetailPage() {
               {capabilities.canEditBillSummary && !editingSummary && (
                 <button
                   onClick={() => {
-                    setSummaryDraft(bill.custom_summary || bill.ai_summary || '')
+                    setSummaryDraft(displaySummary.text)
                     setEditingSummary(true)
                   }}
                   style={{
@@ -1474,7 +1480,7 @@ export default function BillDetailPage() {
                 </a>
                 {bill.last_action_date && (
                   <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)' }}>
-                    Last action {new Date(bill.last_action_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    Last action {formatLegislativeDate(bill.last_action_date)}
                   </span>
                 )}
               </div>
@@ -1568,6 +1574,10 @@ export default function BillDetailPage() {
                   </button>
                 </div>
               </>
+            ) : displaySummary.suppressed ? (
+              <p role="status" style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-muted)', margin: 0 }}>
+                {displaySummary.notice}
+              </p>
             ) : (
               <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-mid)' }}>
                 {(() => {
@@ -1579,7 +1589,7 @@ export default function BillDetailPage() {
                   // ER-B1: shared parser also handles ATX "#"/"##" headers (~36%
                   // of the catalog) and strips a leading "# BILL BRIEF:" title line,
                   // so "#"-format summaries no longer leak raw markup on screen.
-                  const sections = parseSummarySections(bill.custom_summary || bill.ai_summary || '')
+                  const sections = parseSummarySections(displaySummary.text)
 
                   const renderLine = (line, i) => {
                     const t = line.trim()
@@ -1717,9 +1727,9 @@ export default function BillDetailPage() {
                 title={stateInfo ? `${stateInfo.label} — ${stateInfo.tooltip}` : 'Companion bill — click to open'}
                 onClick={async () => {
                   const compNum = bill.companion_bill.replace(/\D/g, '')
-                  const { data } = await supabase
+                  const { data } = await withVerifiedBills(supabase
                     .from('bills')
-                    .select('bill_id')
+                    .select('bill_id'))
                     .eq('bill_number', compNum)
                     .eq('session', bill.session || getCurrentSession())
                     .maybeSingle()

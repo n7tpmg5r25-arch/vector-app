@@ -1,4 +1,5 @@
 'use client'
+import { isPlaceholderBill } from '../../lib/source-test-bills.cjs'
 /**
  * VECTOR | WA — Radar (Thread R3, Phase 1 user-complete)
  *
@@ -211,7 +212,7 @@ function RadarContent() {
 
     setClients(clientsRes.data || [])
     setTerms(termsRes.data || [])
-    setMatches(matchesRes.data || [])
+    setMatches((matchesRes.data || []).filter(match => match.bills && !isPlaceholderBill(match.bills)))
     setTrackedIds(new Set((trackedRes.data || []).map(r => r.bill_id)))
     setLoading(false)
   }, [user?.id])

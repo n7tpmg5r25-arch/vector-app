@@ -1,3 +1,5 @@
+import { getDisplaySummary } from '../../../lib/summary-display.cjs'
+import { withVerifiedBills } from '../../../lib/source-test-bills.cjs'
 /**
  * /bill/[id] segment layout — per-bill metadata + Legislation JSON-LD
  * (AUDIT-5 S2, 2026-07-09).
@@ -21,9 +23,9 @@ import { getCurrentSession } from '../../../lib/session-config'
 
 const getBill = cache(async (id) => {
   try {
-    const { data } = await supabase
+    const { data } = await withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id, bill_number, chamber, title, custom_summary, ai_summary, session')
+      .select('bill_id, bill_number, chamber, title, custom_summary, ai_summary, session, status, stage, confidence_label'))
       .eq('bill_id', id)
       .single()
     return data || null
@@ -50,7 +52,7 @@ export async function generateMetadata({ params }) {
   const label = billLabel(bill)
   const title = clip(`${label} — ${bill.title || 'Washington State bill'}`, 70)
   const description = clip(
-    bill.custom_summary || bill.ai_summary || bill.title || `Washington State bill ${label}`,
+    getDisplaySummary(bill).text || bill.title || `Washington State bill ${label}`,
     155
   )
   const path = `/bill/${id}`

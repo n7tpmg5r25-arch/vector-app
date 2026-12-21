@@ -1,4 +1,4 @@
-/* Fonts are loaded via next/font/google in app/layout.tsx (self-hosted,
+/* Fonts are bundled and loaded via next/font/local in app/layout.tsx (self-hosted,
    preloaded, non-render-blocking). The previous @import of fonts.googleapis.com
    was render-blocking and discovered late (browser had to parse this CSS before
    it could even start fetching the font CSS, then the font files). next/font

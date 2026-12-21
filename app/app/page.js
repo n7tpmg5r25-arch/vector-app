@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills, isPlaceholderBill } from '../lib/source-test-bills.cjs'
 import { STAGE_SHORT } from '../lib/stages'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -21,6 +22,7 @@ import SessionClock from './components/dashboard/SessionClock'
 import MoversChart from './components/dashboard/MoversChart'
 import MomentumTile from './components/dashboard/MomentumTile'
 import IssueHeat from './components/dashboard/IssueHeat'
+import { fetchSessionIssueHeat } from '../lib/app-stats'
 import NeedsAttention from './components/dashboard/NeedsAttention'
 import InTheNews from './components/dashboard/InTheNews'
 import { isAtRisk } from '../lib/at-risk'
@@ -71,7 +73,7 @@ export default function HomePage() {
 
   const [watchlist, setWatchlist] = useState([])
   const [topBills, setTopBills]  = useState([])
-  const [categories, setCategories] = useState([])
+  const [categories, setCategories] = useState({ session: null, rows: [], error: false })
   const [newsItems, setNewsItems] = useState([])
   const [scoreDeltas, setScoreDeltas] = useState({}) // bill_id -> delta number
   const [portfolioDelta, setPortfolioDelta] = useState(null) // DASH-3: signed weekly avg-trajectory change (null until computed)
@@ -108,16 +110,16 @@ export default function HomePage() {
 
     // 7D.3: bill-only count helper (excludes resolutions / memorials).
     const billCount = (extra) => {
-      let q = supabase.from('bills').select('bill_id', { count: 'exact', head: true })
+      let q = withVerifiedBills(supabase.from('bills').select('bill_id', { count: 'exact', head: true }))
         .eq('session', SESSION).eq('legislation_type', 'bill')
       if (extra) q = extra(q)
       return q
     }
 
     const queries = [
-      supabase
+      withVerifiedBills(supabase
         .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber, category, committee_name, prime_sponsor, prime_party, has_public_hearing, committee_passed, bipartisan, stalled, pulled_from_rules, hearing_date, confidence_label')
+        .select('bill_id, bill_number, title, final_score, stage, chamber, category, committee_name, prime_sponsor, prime_party, has_public_hearing, committee_passed, bipartisan, stalled, pulled_from_rules, hearing_date, confidence_label'))
         .eq('session', SESSION)
         // AUDIT-2 F6 (2026-07-03): bill-only, parity with outcomes + PublicHome.
         // 300 scored resolutions/memorials exist this session; without this a
@@ -130,14 +132,12 @@ export default function HomePage() {
       user
         ? watchlistStore(user).list({ select: 'bill_id, tag, added_at, bills(bill_id, bill_number, title, final_score, stage, chamber, committee_passed, has_public_hearing, stalled, confidence_label, session, hearing_date, pulled_from_rules, held_in_rules, days_to_cutoff, days_since_action)' })
         : Promise.resolve({ data: null }),
-      supabase
-        .from('interim_intelligence')
-        .select('*')
-        .order('avg_score', { ascending: false })
-        .limit(8),
+      fetchSessionIssueHeat(supabase, SESSION),
       supabase
         .from('sync_log')
         .select('ran_at')
+        .eq('session', SESSION)
+        .like('notes', 'sync-v2%')
         .order('ran_at', { ascending: false })
         .limit(1),
       // 6K.2: total bill count for the stat strip (was its own sequential wave)
@@ -179,7 +179,7 @@ export default function HomePage() {
     // stay global in tracked_bills (so historical context is preserved when
     // you flip the session picker), but the dashboard only shows watches for
     // the session you're actually looking at.
-    const wl = (wlResult.data || []).filter(w => w.bills && w.bills.session === SESSION)
+    const wl = (wlResult.data || []).filter(w => w.bills && !isPlaceholderBill(w.bills) && w.bills.session === SESSION)
     setWatchlist(wl)
 
     setTotalBills(totalRes.count || 0)
@@ -190,7 +190,7 @@ export default function HomePage() {
       setBipartisanCount(bipartisanRes.count || 0)
     }
 
-    setCategories((catsResult.data || []).filter(c => c.category && c.category !== 'Other'))
+    setCategories({ session: SESSION, rows: catsResult.data || [], error: !!catsResult.error })
 
     if (syncResult.data?.[0]) {
       setLastSyncAt(new Date(syncResult.data[0].ran_at))
@@ -254,9 +254,9 @@ export default function HomePage() {
     // multi-session list it used to build had no other reader.)
     const next = nextBiennium.session
     if (!next) return
-    const { count } = await supabase
+    const { count } = await withVerifiedBills(supabase
       .from('bills')
-      .select('bill_id', { count: 'exact', head: true })
+      .select('bill_id', { count: 'exact', head: true }))
       .eq('session', next)
       .limit(1)
     if (count && count > 0) {
@@ -481,7 +481,7 @@ export default function HomePage() {
               fontFamily: 'var(--font-mono)',
             }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', display: 'inline-block', boxShadow: 'var(--gold-glow)' }}/>
-              {isInterimPeriod() ? 'Interim' : 'In Session'}
+              {SESSION !== getCurrentSession() ? 'Historical session' : clock.inSession ? 'In Session' : isInterimPeriod() ? 'Interim' : 'Pre-filing'}
             </div>
             {/* Brand-posture chip.
                 • Owner viewers render nothing here — the SideDrawer's Admin
@@ -530,7 +530,7 @@ export default function HomePage() {
               fontSize: 12, color: 'var(--teal)', lineHeight: 1.5,
             }}>
               {availableSessions.includes(nextBiennium.session) ? (
-                <>{nextBiennium.session} pre-filed bills are being tracked. <span onClick={() => setSession(nextBiennium.session)} style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>Switch to {nextBiennium.session}</span></>
+                <>{nextBiennium.session} pre-filed bills are being tracked. {SESSION !== nextBiennium.session && <span onClick={() => setSession(nextBiennium.session)} style={{ textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>Switch to {nextBiennium.session}</span>}</>
               ) : (
                 <>Pre-filing is open for {nextBiennium.session}. New bills will appear as they are filed.</>
               )}
@@ -687,13 +687,13 @@ export default function HomePage() {
           padding: '14px 16px',
         }}>
           <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>
-            {nextBiennium.session?.split('-')[0] || '2027'} Session Timeline
+            Session Timeline
           </div>
           <div style={{ display: 'flex', gap: 0 }}>
             {[
-              { label: 'Today', sublabel: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }), active: true },
-              { label: 'Pre-Filing', sublabel: `${daysToPreFiling}d`, active: false },
-              { label: `${nextBiennium.session?.split('-')[0] || '2027'} Session`, sublabel: `${daysToSession}d`, active: false },
+              { label: 'Today', sublabel: new Date().toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: '2-digit' }), active: true },
+              ...(daysToSession > 0 ? [{ label: 'Pre-Filing', sublabel: daysToPreFiling > 0 ? `${daysToPreFiling}d` : 'Open', active: false }] : []),
+              { label: clock.inSession ? 'In Session' : 'Next Session', sublabel: clock.inSession ? clock.label : `${clock.daysToNextSession}d`, active: false },
             ].map((item, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', flex: i < 2 ? 1 : 'none' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -927,7 +927,12 @@ export default function HomePage() {
             categories) and self-handle the interim score freeze. */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <MomentumTile count={moverRiseCount} interim={isInterimPeriod()} />
-          <IssueHeat categories={categories} />
+          <IssueHeat
+            categories={categories.session === SESSION ? categories.rows : []}
+            session={SESSION}
+            loading={categories.session !== SESSION}
+            error={categories.session === SESSION && categories.error}
+          />
         </div>
         <MoversChart deltas={scoreDeltas} billsById={billsById} interim={isInterimPeriod()} />
 

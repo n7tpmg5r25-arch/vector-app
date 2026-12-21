@@ -1,4 +1,5 @@
 'use client'
+import { withVerifiedBills } from '../../lib/source-test-bills.cjs'
 /**
  * BillsMovingWidget -- Phase 12 Batch 4 + Thread 24 (2026-04-26)
  *
@@ -81,11 +82,11 @@ export default function BillsMovingWidget() {
 
     async function loadInSession() {
       const SESSION = getCurrentSession()
-      const { data: bills } = await supabase
+      const { data: bills } = await withVerifiedBills(supabase
         .from('bills')
         .select(
           'bill_id, bill_number, title, final_score, stage, chamber, committee_name, confidence_label'
-        )
+        ))
         .eq('session', SESSION)
         .eq('legislation_type', 'bill')
         .not('final_score', 'is', null)
@@ -148,9 +149,9 @@ export default function BillsMovingWidget() {
       const rows = []
       let pageError = null
       for (let offset = 0; offset < MAX; offset += PAGE) {
-        const { data, error } = await supabase
+        const { data, error } = await withVerifiedBills(supabase
           .from('bills')
-          .select('session, committee_passed, confidence_label, category')
+          .select('session, committee_passed, confidence_label, category'))
           .in('session', visible)
           .eq('legislation_type', 'bill')
           .range(offset, offset + PAGE - 1)

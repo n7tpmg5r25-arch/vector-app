@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const { checkPipelineFreshness } = require('../scripts/assert-pipeline-freshness.cjs');
 const { checkSyncQuality } = require('../app/lib/assert-sync-quality.js');
 
-const now = new Date('2026-12-02T16:00:00Z');
+const now = new Date('2026-12-08T16:00:00Z');
 const env = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_KEY: 'test-key' };
 const logger = { log() {}, error() {} };
 const cleanRow = (overrides = {}) => ({
-  session: '2027-2028', ran_at: '2026-12-02T08:00:00Z', bills_fetched: 1,
+  session: '2027-2028', ran_at: '2026-12-08T08:00:00Z', bills_fetched: 1,
   bills_updated: 1, errors: null, notes: 'sync-v2.9 scoring recalibration', ...overrides,
 });
 
@@ -103,7 +103,7 @@ test('watchdog rejects failed, malformed, and missing sync results', async () =>
   for (const bills_fetched of [null, -1, '1']) {
     await assert.rejects(freshness(mockFetch([cleanRow({ bills_fetched })])), /valid bills_fetched/);
   }
-  for (const ran_at of ['invalid', '2026-12-02T17:00:00Z']) {
+  for (const ran_at of ['invalid', '2026-12-08T17:00:00Z']) {
     await assert.rejects(freshness(mockFetch([cleanRow({ ran_at })])), /Invalid sync timestamp/);
   }
   await assert.rejects(freshness(mockFetch([cleanRow()], { status: 401 })), /query failed.*401/);

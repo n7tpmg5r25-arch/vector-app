@@ -7,6 +7,7 @@ import { isAdmin } from '../../../lib/admin'
 import { PORTAL, FONT_DISPLAY, FONT_BODY } from '../../../lib/portal-palette'
 import SignOutButton from './SignOutButton'
 import DownloadBriefingButton from './DownloadBriefingButton'
+import { isPlaceholderBill } from '../../../lib/source-test-bills.cjs'
 
 /**
  * /c/[slug] — Client Portal (Thread 4)
@@ -171,7 +172,7 @@ export default async function ClientPortalPage({ params }) {
     .eq('client_id', client.id)
     .order('added_at', { ascending: false })
 
-  const bills = (trackedRows || []).filter(t => t.bills)
+  const bills = (trackedRows || []).filter(t => t.bills && !isPlaceholderBill(t.bills))
 
   // Shared note counts per bill (display only — full notes load on the
   // bill detail page). Single round trip.

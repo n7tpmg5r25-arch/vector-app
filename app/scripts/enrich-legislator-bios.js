@@ -273,14 +273,13 @@ async function main() {
   const bioMap = {}
   for (const row of existingBios || []) bioMap[row.member_id] = row
 
-  // Load members from view
+  // Include incoming members before they have sponsored bills or cast votes.
   let query = supabase
-    .from('v_member_stats_by_session')
-    .select('name, chamber, party, member_id')
-    .eq('session', SESSION)
-    .eq('currently_seated', true)
+    .from('legislator_party_history')
+    .select('name:full_name, chamber:agency, party, member_id')
+    .eq('biennium', SESSION)
 
-  if (SINGLE) query = query.ilike('name', `%${SINGLE}%`)
+  if (SINGLE) query = query.ilike('full_name', `%${SINGLE}%`)
 
   const { data: members, error } = await query
   if (error) { console.error('Failed to load members:', error); process.exit(1) }

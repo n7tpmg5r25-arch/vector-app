@@ -1,28 +1,30 @@
 import './globals.css'
-import { Karla, Playfair_Display, DM_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 
-// T157 perf pass: self-host the three brand fonts via next/font instead of the
-// render-blocking @import that used to sit at the top of globals.css. next/font
-// downloads the files at build time, serves them same-origin, preloads them,
-// and exposes each as a CSS variable consumed by the --font-* tokens in
-// globals.css. display:'swap' keeps text visible during load (no FOIT).
-const karla = Karla({
-  subsets: ['latin'],
-  // AUDIT-6 S1 (2026-07-09): weight 300 dropped — zero uses repo-wide.
-  weight: ['400', '500', '600', '700'],
+// Keep builds independent of Google's font-download service. These bundled
+// brand fonts retain full character coverage, preloading, and the existing
+// CSS variables across Public, Registered, and Team pages. See fonts/README.md.
+const karla = localFont({
+  src: './fonts/karla-normal.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-karla',
   display: 'swap',
 })
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['400', '600', '700'],
+const playfair = localFont({
+  src: './fonts/playfair-display-normal.woff2',
+  weight: '400 700',
+  style: 'normal',
+  adjustFontFallback: 'Times New Roman',
   variable: '--font-playfair',
   display: 'swap',
 })
-const dmMono = DM_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
+const dmMono = localFont({
+  src: [
+    { path: './fonts/dm-mono-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/dm-mono-500.woff2', weight: '500', style: 'normal' },
+  ],
   variable: '--font-dm-mono',
   display: 'swap',
 })
@@ -153,7 +155,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             traffic. Mounted last in <body> per Vercel docs to avoid
             blocking page hydration. Pulls config from VERCEL_* env vars
             automatically — no manual setup needed. */}
-        <Analytics />
+        {process.env.VECTOR_DESKTOP_BUILD !== 'true' && <Analytics />}
       </body>
     </html>
   )

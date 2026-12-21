@@ -1,9 +1,12 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { withVerifiedBills, isPlaceholderBill } from '../../lib/source-test-bills.cjs'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '../../lib/supabase'
 import { watchlistStore } from '../../lib/watchlist-store'
+import { loadHearingsData } from '../../lib/hearings-data.mjs'
+import { createHearingsCalendar, downloadCalendarFile } from '../../lib/calendar-export.mjs'
 import { isInterimPeriod, getCurrentSession } from '../../lib/session-config'
 import { fetchTotalScoredBills } from '../../lib/app-stats'
 import { confirmExport } from '../../lib/export-ack'
@@ -18,6 +21,8 @@ import SwipeableRow from '../components/SwipeableRow'
 import { Check, Bookmark, Clipboard } from 'lucide-react'
 
 import { STAGE_SHORT } from '../../lib/stages'
+const LOCAL_CALENDAR_EXPORT = process.env.NEXT_PUBLIC_VECTOR_DESKTOP === 'true'
+
 export default function WatchlistPage() {
   const router = useRouter()
   const supabase = createBrowserClient()
@@ -41,8 +46,9 @@ export default function WatchlistPage() {
   const [changesDismissed, setChangesDismissed] = useState(false)
   const [loading, setLoading]               = useState(true)
   const [exporting, setExporting]           = useState(false)
-  // Calendar subscribe state
-  // calCopied removed — Cal Feed uses webcal:// redirect, no copy feedback needed
+  const [calendarExporting, setCalendarExporting] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
+  const calendarRequest = useRef(0)
   // Thread 102: swipe actions — highlight for report + remove
   const [highlighted, setHighlighted]       = useState(new Set())
   const [openSwipeId, setOpenSwipeId]       = useState(null)
@@ -72,7 +78,7 @@ export default function WatchlistPage() {
         has_public_hearing, committee_passed,
         hearing_date, days_to_cutoff, status, stalled,
         prime_sponsor, prime_party, bipartisan,
-        session, companion_bill, confidence_label, pass_probability, ai_summary,
+        session, companion_bill, confidence_label, pass_probability, ai_summary, custom_summary,
         bipartisan_index, chair_alignment, cross_aisle_count, sponsor_track_record,
         calendar_pressure, calendar_pressure_next_meeting
       `
@@ -86,9 +92,9 @@ export default function WatchlistPage() {
         const localIds = (localRows || []).map(r => r.bill_id)
         const billsById = {}
         if (localIds.length > 0) {
-          const { data: billRows } = await supabase
+          const { data: billRows } = await withVerifiedBills(supabase
             .from('bills')
-            .select(BILL_COLUMNS)
+            .select(BILL_COLUMNS))
             .in('bill_id', localIds)
           ;(billRows || []).forEach(b => { billsById[b.bill_id] = b })
         }
@@ -98,7 +104,7 @@ export default function WatchlistPage() {
       // Phase 7U.5: filter to the currently-viewed biennium. When the user
       // switches sessions via the session picker, this page re-runs load()
       // because SESSION is a dep of the useEffect below.
-      const items = (data || []).filter(d => d.bills && d.bills.session === SESSION)
+      const items = (data || []).filter(d => d.bills && !isPlaceholderBill(d.bills) && d.bills.session === SESSION)
       setWatched(items)
 
       const allTags = [...new Set(items.map(d => d.tag).filter(Boolean))]
@@ -225,6 +231,39 @@ export default function WatchlistPage() {
       ? tagFiltered.filter(d => d.bills?.confidence_label === 'DEAD')
       : tagFiltered.filter(d => (d.bills?.final_score || 0) < 25 || d.bills?.stalled))
     : tagFiltered
+
+  const calendarFilterKey = filtered.map(row => row.bill_id).join('|')
+  useEffect(() => {
+    calendarRequest.current += 1
+    setCalendarExporting(false)
+    setCalendarError('')
+    return () => { calendarRequest.current += 1 }
+  }, [SESSION, calendarFilterKey, user?.id])
+
+  async function exportCalendar() {
+    const request = ++calendarRequest.current
+    const ids = new Set(filtered.map(row => row.bill_id))
+    setCalendarError('')
+    setCalendarExporting(true)
+    try {
+      const { hearings } = await loadHearingsData(supabase, SESSION)
+      if (calendarRequest.current !== request) return
+      const calendar = createHearingsCalendar(hearings.filter(hearing => ids.has(hearing.bill_id)), {
+        session: SESSION, calendarName: `Vector WA — ${SESSION} Watchlist Hearings`,
+      })
+      if (!calendar.eventCount) {
+        setCalendarError('No upcoming scheduled hearings match the bills shown in your watchlist.')
+        return
+      }
+      downloadCalendarFile(calendar.content, `Vector_WA_Watchlist_Hearings_${SESSION}.ics`)
+    } catch (error) {
+      if (calendarRequest.current === request) {
+        setCalendarError(error.message || 'Could not export the calendar. Try again when you are connected.')
+      }
+    } finally {
+      if (calendarRequest.current === request) setCalendarExporting(false)
+    }
+  }
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === 'score') return (b.bills?.final_score || 0) - (a.bills?.final_score || 0)
@@ -400,14 +439,15 @@ export default function WatchlistPage() {
             Watchlist
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {/* Subscribe to Calendar — direct webcal:// link.
-                PORTAL-3 S2.4: registered-only -- the .ics route reads
-                tracked_bills by auth token; a device list has no identity,
-                so there is no feed to subscribe to. Hidden for anon. */}
-            {user && filtered.length > 0 && (
+            {/* Personal calendar files also work for device-local watches.
+                Ordinary web subscriptions remain registered-only. */}
+            {(user || LOCAL_CALENDAR_EXPORT) && filtered.length > 0 && (
               <button
                 type="button"
+                disabled={LOCAL_CALENDAR_EXPORT && (loading || calendarExporting)}
+                title={LOCAL_CALENDAR_EXPORT ? 'Save upcoming hearings for the bills shown. Export again when schedules change.' : undefined}
                 onClick={async () => {
+                  if (LOCAL_CALENDAR_EXPORT) { await exportCalendar(); return }
                   const { data: { session: sess } } = await supabase.auth.getSession()
                   if (!sess?.access_token) { alert('Please log in to subscribe.'); return }
                   const base = window.location.origin
@@ -425,7 +465,7 @@ export default function WatchlistPage() {
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
-                Cal Feed
+                {LOCAL_CALENDAR_EXPORT ? (calendarExporting ? 'Exporting…' : 'Calendar file') : 'Cal Feed'}
               </button>
             )}
             {/* Export Report button */}
@@ -456,6 +496,8 @@ export default function WatchlistPage() {
             </div>
           </div>
         </div>
+
+        {calendarError && <div role="alert" style={{ fontSize: 12, color: 'var(--gold)', marginBottom: 12 }}>{calendarError}</div>}
 
         {/* Thread 96: KPI card strip — card grid matching home page personal zone.
             ER3 F4: interim strip now carries the Passed Chamber (carry-over) bucket so

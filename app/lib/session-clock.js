@@ -12,21 +12,12 @@
  */
 import {
   getCurrentBiennium,
+  getWashingtonDate,
+  getAnnualSessionWindow,
   getSessionCutoffs,
   bienniumShortLabel,
   daysUntil,
 } from './session-config'
-
-function secondMondayOfJanuary(year) {
-  const jan1 = new Date(year, 0, 1)
-  const dow = jan1.getDay()                  // 0 Sun … 6 Sat
-  const firstMonday = 1 + ((8 - dow) % 7)    // date (1–31) of the first Monday
-  return new Date(year, 0, firstMonday + 7)  // the second Monday
-}
-
-function sessionLengthForYear(year) {
-  return year % 2 === 1 ? 105 : 60
-}
 
 /**
  * @returns {{
@@ -41,18 +32,17 @@ function sessionLengthForYear(year) {
  * }}
  */
 export function getSessionClock(now = new Date()) {
-  const year = now.getFullYear()
-  const start = secondMondayOfJanuary(year)
-  const total = sessionLengthForYear(year)
-  const end = new Date(start.getTime() + total * 86400000)
-  const inSession = now >= start && now < end
+  const today = getWashingtonDate(now)
+  const year = Number(today.slice(0, 4))
+  const { start, end, total } = getAnnualSessionWindow(year)
+  const inSession = today >= start && today <= end
 
-  const sessionLabel = bienniumShortLabel(getCurrentBiennium()?.session || '')
-  const upcoming = getSessionCutoffs().filter((c) => !c.passed)
+  const sessionLabel = bienniumShortLabel(getCurrentBiennium(now)?.session || '')
+  const upcoming = getSessionCutoffs(now).filter((c) => !c.passed)
   const nextCutoff = inSession && upcoming.length ? upcoming[0] : null
 
   if (inSession) {
-    const day = Math.floor((now - start) / 86400000) + 1
+    const day = (Date.parse(today) - Date.parse(start)) / 86400000 + 1
     return {
       inSession: true,
       day,
@@ -67,8 +57,8 @@ export function getSessionClock(now = new Date()) {
 
   // Not in session — count down to the next convening (this year's 2nd Monday
   // if it's still ahead, otherwise next year's).
-  const nextConvene = now < start ? start : secondMondayOfJanuary(year + 1)
-  const daysToNextSession = daysUntil(nextConvene.toISOString().slice(0, 10))
+  const nextConvene = today < start ? start : getAnnualSessionWindow(year + 1).start
+  const daysToNextSession = daysUntil(nextConvene, now)
   return {
     inSession: false,
     day: null,

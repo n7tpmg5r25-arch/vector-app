@@ -88,6 +88,7 @@ const WA_BASE = (process.env.WA_API_BASE || 'https://wslwebservices.leg.wa.gov')
 // Resolve the database session from the biennium, never CURRENT_YEAR - 1.
 // CURRENT_YEAR can be either year of the biennium (including its first session).
 const { resolveSyncSession } = require('./sync-session.cjs');
+const { isSourceTestBill } = require('./source-test-bills.cjs');
 const syncSession = resolveSyncSession();
 const BIENNIUM = syncSession.biennium;
 const SESSION = syncSession.session;
@@ -802,70 +803,76 @@ async function fetchBienniumSponsorParties() {
 }
 
 // ── COMMITTEE CHAIR MAP (Phase 8) ────────────────────────────────────────────
-// Calls CommitteeService.asmx/GetCommittees to build a map:
-//   Map<normalizedCommitteeName, { chair: string, party: 'D'|'R'|'' }>
-// Used to compute chair_alignment in processBill(). Called once at sync start.
-// Also returns rosterData[] for syncCommitteeRosters() to persist.
+// Builds chamber-scoped chair metadata from reviewed session announcements.
+// Used after scoring for display metadata; partial rosters are not persisted here.
 async function fetchCommitteeChairs(partyMap) {
   try {
-    const data = await fetchXML('CommitteeService.asmx', 'GetCommittees', { biennium: BIENNIUM });
-    const items = data?.ArrayOfCommittee?.Committee;
-    if (!items) { console.warn('  [chair-map] No committees returned'); return { chairMap: new Map(), rosterData: [] }; }
-    const arr = Array.isArray(items) ? items : [items];
-    const map = new Map();
-    const rosterData = [];
-    for (const c of arr) {
-      const name = (c.Name || c.LongName || '').trim();
-      if (!name) continue;
-      const agency = (c.Agency || '').trim(); // "House" or "Senate"
-      // GetCommittees includes Members with roles. Find the Chair.
-      const members = c.Members?.CommitteeMember;
-      const memArr = Array.isArray(members) ? members : (members ? [members] : []);
-
-      // Collect full roster for this committee
-      for (const m of memArr) {
-        const mName = `${m.FirstName || ''} ${m.LastName || ''}`.trim();
-        if (!mName) continue;
-        const mId = m.Id || m.MemberId || null;
-        const title = (m.Title || '').trim() || 'Member';
-        let mParty = '';
-        if (mId && partyMap.has(String(mId))) {
-          mParty = partyMap.get(String(mId));
-        } else if (m.Party) {
-          mParty = m.Party.startsWith('D') ? 'D' : m.Party.startsWith('R') ? 'R' : '';
-        }
-        rosterData.push({
-          committee_name: name,
-          chamber: agency || null,
-          member_name: mName,
-          member_id: mId ? String(mId) : null,
-          title,
-          party: mParty,
-        });
-      }
-
-      // Chairs have Title containing "Chair" but NOT "Vice Chair"
-      const chair = memArr.find(m => {
-        const title = (m.Title || '').toLowerCase();
-        return title.includes('chair') && !title.includes('vice');
-      });
-      if (chair) {
-        const chairName = `${chair.FirstName || ''} ${chair.LastName || ''}`.trim();
-        // Lookup party from the biennium-wide party map
-        const chairId = chair.Id || chair.MemberId;
-        let chairParty = '';
-        if (chairId && partyMap.has(String(chairId))) {
-          chairParty = partyMap.get(String(chairId));
-        } else if (chair.Party) {
-          chairParty = chair.Party.startsWith('D') ? 'D' : chair.Party.startsWith('R') ? 'R' : '';
-        }
-        // Normalize key: lowercase, trim, strip " Committee" suffix
-        const key = name.toLowerCase().replace(/ committee$/i, '').trim();
-        map.set(key, { chair: chairName, party: chairParty });
-      }
+    // GetCommittees is a directory only; GetCommitteeMembers has no role field.
+    // Use reviewed, session-specific announcements rather than guessing a chair
+    // from member order or importing an undated outgoing committee roster.
+    const { sessionRoster } = require('./session-roster.cjs');
+    const roster = sessionRoster(SESSION);
+    if (!roster) {
+      console.warn(`  [chair-map] No reviewed chair source for ${SESSION}`);
+      return { chairMap: new Map(), rosterData: [] };
     }
-    console.log(`  Loaded committee chair map: ${map.size} committees, ${rosterData.length} member slots`);
-    return { chairMap: map, rosterData };
+    if (roster.session !== SESSION || !Array.isArray(roster.members) || !Array.isArray(roster.committees)) {
+      throw new Error('Invalid session-specific chair source');
+    }
+    const normalize = name => String(name || '').toLowerCase().replace(/ committee$/i, '').trim();
+    const partyCode = value => {
+      const party = String(value || '').trim().toUpperCase();
+      return party === 'D' || party === 'DEMOCRAT' || party === 'DEMOCRATIC' ? 'D'
+        : party === 'R' || party === 'REPUBLICAN' ? 'R'
+        : party === 'I' || party === 'INDEPENDENT' ? 'I' : '';
+    };
+    const members = new Map(roster.members.map(member => [String(member.member_id), member]));
+    const nameCounts = new Map();
+    const committeeKeys = new Set();
+    for (const committee of roster.committees) {
+      const key = normalize(committee.name);
+      const scopedKey = `${String(committee.chamber).toLowerCase()}|${key}`;
+      if (!key || !['House', 'Senate'].includes(committee.chamber) || committeeKeys.has(scopedKey)) {
+        throw new Error('Invalid or duplicate committee in chair source');
+      }
+      committeeKeys.add(scopedKey);
+      nameCounts.set(key, (nameCounts.get(key) || 0) + 1);
+    }
+    const map = new Map();
+    let chairCount = 0;
+    for (const committee of roster.committees) {
+      if (!Array.isArray(committee.members)) throw new Error('Invalid committee chair announcements');
+      const chairs = committee.members.filter(member => String(member.title || '').trim().toLowerCase() === 'chair');
+      if (chairs.length > 1) throw new Error(`Conflicting chairs for ${committee.chamber} ${committee.name}`);
+      const chair = chairs[0];
+      // An office such as "Lieutenant Governor" is not an identified sponsor.
+      if (!chair?.member_id) continue;
+      const memberId = String(chair.member_id);
+      const member = members.get(memberId);
+      if (!member || member.chamber !== committee.chamber || !String(member.name || '').trim()
+          || !/^https:\/\//.test(chair.source || '')) {
+        throw new Error(`Unverified chair for ${committee.chamber} ${committee.name}`);
+      }
+      const key = normalize(committee.name);
+      const info = {
+        chair: member.name,
+        party: partyCode(partyMap?.get(memberId)) || partyCode(member.party),
+        member_id: memberId,
+        chamber: committee.chamber,
+        session: SESSION,
+        source: chair.source,
+      };
+      map.set(`${committee.chamber.toLowerCase()}|${key}`, info);
+      // Existing consumers may use plain names only when they are unambiguous.
+      // Count every committee, including a chamber with an unnamed chair.
+      if (nameCounts.get(key) === 1) map.set(key, info);
+      chairCount++;
+    }
+    console.log(`  Loaded reviewed committee chair map: ${chairCount} chairs for ${SESSION}`);
+    // Announcements are partial. Passing them to the legacy delete/insert
+    // roster writer would replace complete memberships with leadership only.
+    // The dated committee-seat importer owns persistence of these records.
+    return { chairMap: map, rosterData: [] };
   } catch(e) {
     console.warn(`  [chair-map] fetch failed: ${e.message} — continuing without chair data`);
     return { chairMap: new Map(), rosterData: [] };
@@ -1249,6 +1256,9 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
     (legislation && (legislation.LongDescription || legislation.ShortDescription)) ||
     raw.ShortDescription ||
     billApiId; // e.g. "HB 1001" — still better than empty string
+  // Official feeds have briefly included explicit test placeholders. Keep them
+  // out of scoring, summaries, and storage without excluding real testing bills.
+  if (isSourceTestBill({ title })) return null;
   let category = detectCategory(title);  // Phase 11.9: may be refined below once committeeName resolves
 
   // Phase 7D.2b FIX: Use the advanced version's BillId (e.g. "SHB 1294") for
@@ -1406,10 +1416,14 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
   billRecord.outcome_passed_chamber = billRecord.stage >= 4;
   billRecord.outcome_passed_law = billRecord.stage >= 6;
 
+  // Clear stale metadata when no verified chair or committee is available.
+  billRecord.chair_alignment = null;
+  billRecord.is_committee_chair = false;
+
   // Phase 8: Political Dynamics — chair_alignment
   if (chairMap && chairMap.size > 0 && committeeName) {
     const cmteKey = committeeName.toLowerCase().replace(/ committee$/i, '').trim();
-    const chairInfo = chairMap.get(cmteKey);
+    const chairInfo = chairMap.get(`${billRecord.chamber.toLowerCase()}|${cmteKey}`);
     if (chairInfo && chairInfo.party && billRecord.prime_party) {
       if (chairInfo.party === billRecord.prime_party) {
         billRecord.chair_alignment = 'aligned';
@@ -1426,7 +1440,7 @@ async function processBill(raw, categoryRates, state, partyMap, chairMap, trackM
   if (chairMap && chairMap.size > 0 && billRecord.prime_sponsor && billRecord.prime_sponsor !== 'Unknown') {
     const sponsorLower = billRecord.prime_sponsor.toLowerCase();
     for (const [, info] of chairMap) {
-      if (info.chair && info.chair.toLowerCase() === sponsorLower) {
+      if (info.chamber === billRecord.chamber && info.chair && info.chair.toLowerCase() === sponsorLower) {
         billRecord.is_committee_chair = true;
         break;
       }

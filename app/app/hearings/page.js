@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createBrowserClient } from '../../lib/supabase'
 import { watchlistStore } from '../../lib/watchlist-store'
+import { loadHearingsData, selectScheduledHearings, formatHearingDate } from '../../lib/hearings-data.mjs'
+import { createHearingsCalendar, downloadCalendarFile } from '../../lib/calendar-export.mjs'
 import { isInterimPeriod, getNextBiennium, getCurrentBiennium, formatSessionDate } from '../../lib/session-config'
 import { useSession } from '../../lib/useSession'
 import { useViewer } from '../../lib/viewer-capabilities'
@@ -11,7 +13,10 @@ import Nav from '../components/Nav'
 import PublicNav from '../components/PublicNav'
 import ScoreBadge from '../components/ScoreBadge'
 import VectorLoader from '../components/VectorLoader'
+import LoadErrorCard from '../components/LoadErrorCard'
 import { Bookmark, Calendar, Check } from 'lucide-react'
+
+const LOCAL_CALENDAR_EXPORT = process.env.NEXT_PUBLIC_VECTOR_DESKTOP === 'true'
 
 export default function HearingsPage() {
   const router = useRouter()
@@ -30,9 +35,12 @@ export default function HearingsPage() {
   const [billHearings, setBillHearings] = useState([])
   const [watchedIds, setWatchedIds] = useState(new Set())
   const [loading, setLoading]       = useState(true)
+  const [loadError, setLoadError]   = useState(false)
   const [chamber, setChamber]       = useState('All')
   const [view, setView]             = useState('upcoming')
   const [calCopied, setCalCopied]   = useState(false)
+  const [calendarExporting, setCalendarExporting] = useState(false)
+  const [calendarError, setCalendarError] = useState('')
   const isInterim = isInterimPeriod()
 
   useEffect(() => {
@@ -40,44 +48,33 @@ export default function HearingsPage() {
     let cancelled = false
     async function load() {
       setLoading(true)
-      // PORTAL-2: anon viewers read watched-state from the device-local
-      // backend when the public layer is on (watchlistStore(null) → local).
-      if (user || capabilities.canSave) {
-        const { data: wl } = await watchlistStore(user).ids()
+      setLoadError(false)
+      setHearings([])
+      setBillHearings([])
+      setWatchedIds(new Set())
+      try {
+        // PORTAL-2: anon viewers read watched-state from the device-local
+        // backend when the public layer is on (watchlistStore(null) → local).
+        if (user || capabilities.canSave) {
+          const { data: wl, error } = await watchlistStore(user).ids()
+          if (error) throw error
+          if (cancelled) return
+          setWatchedIds(new Set((wl || []).map(w => w.bill_id)))
+        }
+
+        const data = await loadHearingsData(supabase, SESSION)
         if (cancelled) return
-        setWatchedIds(new Set((wl || []).map(w => w.bill_id)))
+        setHearings(data.hearings)
+        setBillHearings(data.billHearings)
+      } catch {
+        if (!cancelled) setLoadError(true)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      const { data: hearingRows } = await supabase
-        .from('hearings')
-        .select(`
-          id, committee_name, hearing_date, location, tvw_link, testimony_deadline, session,
-          bill_id,
-          bills(bill_id, bill_number, title, final_score, chamber, committee_name, stage)
-        `)
-        .eq('session', SESSION)
-        .order('hearing_date', { ascending: true })
-        .limit(100)
-
-      if (cancelled) return
-      setHearings((hearingRows || []).filter(h => h.bills))
-
-      const { data: billRows } = await supabase
-        .from('bills')
-        .select('bill_id, bill_number, title, final_score, stage, chamber, committee_name, hearing_date, has_public_hearing, committee_passed, prime_sponsor, prime_party')
-        .eq('session', SESSION)
-        .eq('has_public_hearing', true)
-        .not('hearing_date', 'is', null)
-        .order('final_score', { ascending: false })
-        .limit(200)
-
-      if (cancelled) return
-      setBillHearings(billRows || [])
-      setLoading(false)
     }
     load()
     return () => { cancelled = true }
-  }, [SESSION, user?.id, viewerLoading])
+  }, [SESSION, user?.id, viewerLoading, capabilities.canSave])
 
   const filteredBillHearings = billHearings.filter(b => {
     if (chamber !== 'All' && b.chamber !== chamber) return false
@@ -87,12 +84,29 @@ export default function HearingsPage() {
   const watchedHearings = filteredBillHearings.filter(b => watchedIds.has(b.bill_id))
   const allHearings = filteredBillHearings
   const displayBills = view === 'watched' ? watchedHearings : allHearings
+  const scheduledHearings = selectScheduledHearings(hearings, { chamber })
+  const watchedScheduledHearings = selectScheduledHearings(scheduledHearings, { watchedOnly: true, watchedIds })
+  const displayHearings = view === 'watched' ? watchedScheduledHearings : scheduledHearings
+  const allCount = new Set([...allHearings, ...scheduledHearings].map(h => h.bill_id)).size
+  const watchedCount = new Set([...watchedHearings, ...watchedScheduledHearings].map(h => h.bill_id)).size
 
-  function formatDate(dateStr) {
-    if (!dateStr) return '—'
+  function exportCalendar() {
+    setCalendarError('')
+    setCalendarExporting(true)
     try {
-      return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    } catch { return dateStr }
+      const calendar = createHearingsCalendar(displayHearings, {
+        session: SESSION, calendarName: `Vector WA — ${SESSION} Hearings`,
+      })
+      if (!calendar.eventCount) {
+        setCalendarError('No upcoming scheduled hearings match these filters.')
+        return
+      }
+      downloadCalendarFile(calendar.content, `Vector_WA_Hearings_${SESSION}.ics`)
+    } catch (error) {
+      setCalendarError(error.message || 'Could not export the calendar. Refresh the page and try again.')
+    } finally {
+      setCalendarExporting(false)
+    }
   }
 
   return (
@@ -110,13 +124,16 @@ export default function HearingsPage() {
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--teal)', textShadow: '0 0 16px rgba(184,151,90,0.2)' }}>
             Hearings
           </h1>
-          {/* Phase 12 Batch 6 — Subscribe requires an auth session token to
-              sign the webcal:// URL. Hidden from anon visitors entirely. */}
-          {user && (
-            <a
-              href="#"
+          {/* The personal app exports a snapshot; a local webcal subscription
+              would stop working when the app closes. Web subscriptions stay registered-only. */}
+          {(user || LOCAL_CALENDAR_EXPORT) && (
+            <button
+              type="button"
+              disabled={LOCAL_CALENDAR_EXPORT && (loading || loadError || calendarExporting)}
+              title={LOCAL_CALENDAR_EXPORT ? 'Save the filtered upcoming hearings as a calendar file. Export again when schedules change.' : undefined}
               onClick={async (e) => {
                 e.preventDefault()
+                if (LOCAL_CALENDAR_EXPORT) { exportCalendar(); return }
                 const { data: { session: sess } } = await supabase.auth.getSession()
                 if (!sess?.access_token) { alert('Please log in to subscribe.'); return }
                 const base = window.location.origin
@@ -134,13 +151,14 @@ export default function HearingsPage() {
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
-              Subscribe
-            </a>
+              {LOCAL_CALENDAR_EXPORT ? (calendarExporting ? 'Exporting…' : 'Export calendar') : 'Subscribe'}
+            </button>
           )}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
           Committee schedules · WA Legislature
         </div>
+        {calendarError && <div role="alert" style={{ fontSize: 12, color: 'var(--gold)', marginBottom: 12 }}>{calendarError}</div>}
 
         {isInterim && (() => {
           const next = typeof window !== 'undefined' ? getNextBiennium() : null
@@ -178,7 +196,7 @@ export default function HearingsPage() {
                 cursor: 'pointer', transition: 'all 0.15s',
                 boxShadow: view === v ? 'var(--teal-glow)' : 'none',
               }}>
-                {v === 'upcoming' ? `All (${allHearings.length})` : `Watched (${watchedHearings.length})`}
+                {v === 'upcoming' ? `All (${allCount})` : `Watched (${watchedCount})`}
               </button>
             ))}
           </div>
@@ -199,12 +217,12 @@ export default function HearingsPage() {
 
       <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
-        {hearings.length > 0 && (
+        {!loading && !loadError && displayHearings.length > 0 && (
           <div>
             <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
               Scheduled Hearings
             </div>
-            {hearings.map(h => (
+            {displayHearings.map(h => (
               <Link
                 key={h.id}
                 href={`/bill/${h.bill_id}`}
@@ -230,7 +248,7 @@ export default function HearingsPage() {
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 10, color: 'var(--teal)', fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Calendar size={11} aria-hidden="true" /> {formatDate(h.hearing_date)}
+                        <Calendar size={11} aria-hidden="true" /> {formatHearingDate(h.hearing_date)}
                       </span>
                       {h.committee_name && (
                         <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{h.committee_name}</span>
@@ -247,7 +265,7 @@ export default function HearingsPage() {
                     </div>
                     {h.testimony_deadline && (
                       <div style={{ fontSize: 10, color: 'var(--gold)', marginTop: 3 }}>
-                        Testimony deadline: {formatDate(h.testimony_deadline)}
+                        Testimony deadline: {formatHearingDate(h.testimony_deadline)}
                       </div>
                     )}
                   </div>
@@ -259,8 +277,10 @@ export default function HearingsPage() {
 
         {loading ? (
           <VectorLoader label="Loading hearings" />
-        ) : isInterim && hearings.length === 0 && displayBills.length === 0 ? (
-          /* 6B.5: Full interim empty state when hearings table has no data */
+        ) : loadError ? (
+          <LoadErrorCard label="hearings" />
+        ) : isInterim && displayHearings.length === 0 && displayBills.length === 0 ? (
+          /* 6B.5: Full interim empty state when no bill hearings are available */
           <div style={{
             padding: '40px 20px', textAlign: 'center',
             background: 'var(--bg-card)', border: '1px solid var(--border)',
@@ -286,7 +306,7 @@ export default function HearingsPage() {
               }}
             >View session outcomes</button>
           </div>
-        ) : displayBills.length === 0 ? (
+        ) : displayHearings.length === 0 && displayBills.length === 0 ? (
           <div style={{
             padding: '40px 20px', textAlign: 'center',
             background: 'var(--bg-card)', border: '1px solid var(--border)',
@@ -306,7 +326,7 @@ export default function HearingsPage() {
                   : 'No hearings posted yet this week. Committees typically publish schedules 3–5 days in advance — check back soon.'}
             </div>
           </div>
-        ) : (
+        ) : displayBills.length > 0 ? (
           <div>
             <div style={{ fontSize: 9, color: 'var(--text-faint)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>
               {SESSION} · Bills with Hearings ({displayBills.length})
@@ -347,7 +367,7 @@ export default function HearingsPage() {
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                     {bill.hearing_date && (
                       <span style={{ fontSize: 10, color: 'var(--teal)', fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Calendar size={11} aria-hidden="true" /> {formatDate(bill.hearing_date)}
+                        <Calendar size={11} aria-hidden="true" /> {formatHearingDate(bill.hearing_date)}
                       </span>
                     )}
                     <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>
@@ -358,7 +378,7 @@ export default function HearingsPage() {
               </Link>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
       {!viewerLoading && !isAnonPublic && <Nav/>}
     </div>

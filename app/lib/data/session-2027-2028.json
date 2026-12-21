@@ -1,0 +1,4548 @@
+{
+  "session": "2027-2028",
+  "verified": "2026-12-16",
+  "rosterStatus": "Incoming 2027–2028 roster",
+  "sources": {
+    "roster": "https://wslwebservices.leg.wa.gov/SponsorService.asmx/GetSponsors?biennium=2027-28",
+    "election": "https://results.votewa.gov/cdn/results/washington/export-20261103.json",
+    "certification": "https://www.sos.wa.gov/about-office/news/2026/secretary-state-certifies-nov-3-general-election-results",
+    "house": "https://leg.wa.gov/media/5vybffd4/new-member-elect_house-2027.pdf",
+    "senate": "https://leg.wa.gov/media/ihyfgoxt/new-member-elect_senate-2027.pdf",
+    "appointment": "https://www.spokesman.com/stories/2026/dec/02/southeast-wa-commissioners-select-hastings-to-fill/"
+  },
+  "corrections": [
+    {
+      "member_id": "31528",
+      "action": "exclude",
+      "reason": "LD25 position2 elected Jenn Marie Strickling; outgoing Jacobsen remains in SponsorService."
+    },
+    {
+      "member_id": "20753",
+      "action": "exclude",
+      "reason": "LD28 elected Dan Bronoske and Mari Leavitt; historical Kilduff entry remains in SponsorService."
+    },
+    {
+      "member_id": "972",
+      "action": "exclude",
+      "reason": "LD29 elected Sharlett Mena; outgoing Conway remains in SponsorService."
+    },
+    {
+      "member_id": "34047",
+      "action": "district",
+      "value": "8",
+      "reason": "Nikki Torres elected in LD8; SponsorService still lists her former LD15."
+    }
+  ],
+  "members": [
+    {
+      "member_id": "34240",
+      "name": "Adam Bernbaum",
+      "chamber": "House",
+      "party": "D",
+      "district": "24",
+      "phone": "(360) 786-7916",
+      "email": "BERNBAUM_AD@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 24,
+        "agency": "House",
+        "candidate_name": "Adam Bernbaum",
+        "vote_pct": 60.55,
+        "margin_pct": 21.17,
+        "opponent_name": "Eric W. Pratt",
+        "total_votes": 82686,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "20893",
+      "name": "Adison Richards",
+      "chamber": "House",
+      "party": "D",
+      "district": "26",
+      "phone": "(360) 786-7964",
+      "email": "RICHARDS_AD@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 26,
+        "agency": "House",
+        "candidate_name": "Adison Richards",
+        "vote_pct": 55.25,
+        "margin_pct": 10.61,
+        "opponent_name": "David Olson",
+        "total_votes": 78223,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35473",
+      "name": "Adrian Cortes",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "18",
+      "phone": "(360) 786-7634",
+      "email": "Adrian.Cortes@leg.wa.gov"
+    },
+    {
+      "member_id": "36552",
+      "name": "Alan Nolan",
+      "chamber": "House",
+      "party": "R",
+      "district": "6",
+      "phone": null,
+      "email": "Alan.Nolan@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 6,
+        "agency": "House",
+        "candidate_name": "Alan Nolan",
+        "vote_pct": 53.61,
+        "margin_pct": 7.43,
+        "opponent_name": "Michaela Kelso",
+        "total_votes": 63434,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "30127",
+      "name": "Alex Ramel",
+      "chamber": "House",
+      "party": "D",
+      "district": "40",
+      "phone": "(360) 786-7970",
+      "email": "alex.ramel@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 40,
+        "agency": "House",
+        "candidate_name": "Alex Ramel",
+        "vote_pct": 73.8,
+        "margin_pct": 47.89,
+        "opponent_name": "Joseph Segault",
+        "total_votes": 78149,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29318",
+      "name": "Alex Ybarra",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "13",
+      "phone": "(360) 786-7624",
+      "email": "alex.ybarra@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 13,
+        "agency": "Senate",
+        "candidate_name": "Alex Ybarra",
+        "vote_pct": 96.74,
+        "margin_pct": 93.47,
+        "opponent_name": null,
+        "total_votes": 40216,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31533",
+      "name": "Alicia Rule",
+      "chamber": "House",
+      "party": "D",
+      "district": "42",
+      "phone": "(360) 786-7980",
+      "email": "Alicia.Rule@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 42,
+        "agency": "House",
+        "candidate_name": "Alicia Rule",
+        "vote_pct": 58.79,
+        "margin_pct": 17.69,
+        "opponent_name": "Misty Flowers",
+        "total_votes": 78405,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "24075",
+      "name": "Andrew Barkis",
+      "chamber": "House",
+      "party": "R",
+      "district": "2",
+      "phone": "(360) 786-7824",
+      "email": "andrew.barkis@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 2,
+        "agency": "House",
+        "candidate_name": "Andrew Barkis",
+        "vote_pct": 56.83,
+        "margin_pct": 13.79,
+        "opponent_name": "William Dehnel",
+        "total_votes": 59783,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35409",
+      "name": "Andrew Engell",
+      "chamber": "House",
+      "party": "R",
+      "district": "7",
+      "phone": "(360) 786-7908",
+      "email": "Andrew.Engell@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 7,
+        "agency": "House",
+        "candidate_name": "Andrew Engell",
+        "vote_pct": 96.23,
+        "margin_pct": 92.46,
+        "opponent_name": null,
+        "total_votes": 52305,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17294",
+      "name": "Annette Cleveland",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "49",
+      "phone": "(360) 786-7696",
+      "email": "Annette.Cleveland@leg.wa.gov"
+    },
+    {
+      "member_id": "31534",
+      "name": "April Berg",
+      "chamber": "House",
+      "party": "D",
+      "district": "44",
+      "phone": "(360) 786-7892",
+      "email": "April.Berg@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 44,
+        "agency": "House",
+        "candidate_name": "April Berg",
+        "vote_pct": 61.18,
+        "margin_pct": 22.43,
+        "opponent_name": "Tonya Stadlman",
+        "total_votes": 63370,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34027",
+      "name": "April Connors",
+      "chamber": "House",
+      "party": "R",
+      "district": "8",
+      "phone": "(360) 786-7882",
+      "email": "April.Connors@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 8,
+        "agency": "House",
+        "candidate_name": "April Connors",
+        "vote_pct": 96.51,
+        "margin_pct": 93.02,
+        "opponent_name": null,
+        "total_votes": 42005,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36540",
+      "name": "Ben Christly",
+      "chamber": "House",
+      "party": "D",
+      "district": "17",
+      "phone": null,
+      "email": "Ben.Christly@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 17,
+        "agency": "House",
+        "candidate_name": "Ben Christly",
+        "vote_pct": 55.32,
+        "margin_pct": 10.81,
+        "opponent_name": "Kevin Waters",
+        "total_votes": 76894,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "26175",
+      "name": "Beth Doglio",
+      "chamber": "House",
+      "party": "D",
+      "district": "22",
+      "phone": "(360) 786-7940",
+      "email": "beth.doglio@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 22,
+        "agency": "House",
+        "candidate_name": "Beth Doglio",
+        "vote_pct": 71.93,
+        "margin_pct": 44.15,
+        "opponent_name": "Don Hewett",
+        "total_votes": 74488,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "10030",
+      "name": "Bob Hasegawa",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "11",
+      "phone": "(360) 786-7616",
+      "email": "bob.hasegawa@leg.wa.gov"
+    },
+    {
+      "member_id": "33818",
+      "name": "Brandy Donaghy",
+      "chamber": "House",
+      "party": "D",
+      "district": "44",
+      "phone": "(360) 786-7804",
+      "email": "Brandy.Donaghy@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 44,
+        "agency": "House",
+        "candidate_name": "Brandy Donaghy",
+        "vote_pct": 59.94,
+        "margin_pct": 19.95,
+        "opponent_name": "Chris Elder",
+        "total_votes": 63352,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15410",
+      "name": "Brianna Thomas",
+      "chamber": "House",
+      "party": "D",
+      "district": "34",
+      "phone": "(360) 786-7978",
+      "email": "THOMAS_BR@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 34,
+        "agency": "House",
+        "candidate_name": "Brianna K. Thomas",
+        "vote_pct": 98.03,
+        "margin_pct": 96.06,
+        "opponent_name": null,
+        "total_votes": 60581,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "32731",
+      "name": "Chelsea Dimas",
+      "chamber": "House",
+      "party": "D",
+      "district": "14",
+      "phone": "(360) 786-0000",
+      "email": "DIMAS_CH@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 14,
+        "agency": "House",
+        "candidate_name": "Chelsea Dimas",
+        "vote_pct": 57.73,
+        "margin_pct": 15.84,
+        "opponent_name": "Gloria Mendoza",
+        "total_votes": 28767,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34036",
+      "name": "Chipalo Street",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "37",
+      "phone": "(360) 786-7688",
+      "email": "Chipalo.Street@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 37,
+        "agency": "Senate",
+        "candidate_name": "Chipalo Street",
+        "vote_pct": 71.9,
+        "margin_pct": 44.52,
+        "opponent_name": "Tatiana Brown",
+        "total_votes": 63249,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29097",
+      "name": "Chris Corry",
+      "chamber": "House",
+      "party": "R",
+      "district": "15",
+      "phone": "(360) 786-7810",
+      "email": "chris.corry@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 15,
+        "agency": "House",
+        "candidate_name": "Chris Corry",
+        "vote_pct": 61.02,
+        "margin_pct": 22.18,
+        "opponent_name": "Jack McEntire",
+        "total_votes": 55586,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29101",
+      "name": "Chris Gildon",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "25",
+      "phone": "(360) 786-7648",
+      "email": "chris.gildon@leg.wa.gov"
+    },
+    {
+      "member_id": "34023",
+      "name": "Chris Stearns",
+      "chamber": "House",
+      "party": "D",
+      "district": "47",
+      "phone": "(360) 786-7858",
+      "email": "Chris.Stearns@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 47,
+        "agency": "House",
+        "candidate_name": "Chris Stearns",
+        "vote_pct": 62.83,
+        "margin_pct": 25.73,
+        "opponent_name": "Ted Cooke",
+        "total_votes": 51892,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15736",
+      "name": "Cindy Ryu",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "32",
+      "phone": "(360) 786-7880",
+      "email": "cindy.ryu@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 32,
+        "agency": "Senate",
+        "candidate_name": "Cindy Ryu",
+        "vote_pct": 50.94,
+        "margin_pct": 3.39,
+        "opponent_name": "Jesse Salomon",
+        "total_votes": 64829,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29090",
+      "name": "Claire Wilson",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "30",
+      "phone": "(360) 786-7658",
+      "email": "claire.wilson@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 30,
+        "agency": "Senate",
+        "candidate_name": "Claire Wilson",
+        "vote_pct": 64.35,
+        "margin_pct": 28.8,
+        "opponent_name": "Michael Rutland",
+        "total_votes": 44755,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "12073",
+      "name": "Claudia Kauffman",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "47",
+      "phone": "(360) 786-7692",
+      "email": "claudia.kauffman@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 47,
+        "agency": "Senate",
+        "candidate_name": "Claudia Kauffman",
+        "vote_pct": 61.31,
+        "margin_pct": 22.7,
+        "opponent_name": "Kristina Soltys",
+        "total_votes": 52462,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34050",
+      "name": "Clyde Shavers",
+      "chamber": "House",
+      "party": "D",
+      "district": "10",
+      "phone": "(360) 786-7884",
+      "email": "Clyde.Shavers@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 10,
+        "agency": "House",
+        "candidate_name": "Clyde Shavers",
+        "vote_pct": 56.57,
+        "margin_pct": 13.27,
+        "opponent_name": "Robert (Chili) Hicks",
+        "total_votes": 76577,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36588",
+      "name": "Colin Hastings",
+      "chamber": "House",
+      "party": "R",
+      "district": "16",
+      "phone": "(360) 786-7828",
+      "email": "Colin.Hastings@leg.wa.gov",
+      "position": 2,
+      "appointed": true
+    },
+    {
+      "member_id": "13199",
+      "name": "Curtis King",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "14",
+      "phone": "(360) 786-7626",
+      "email": "curtis.king@leg.wa.gov"
+    },
+    {
+      "member_id": "31529",
+      "name": "Dan Bronoske",
+      "chamber": "House",
+      "party": "D",
+      "district": "28",
+      "phone": "(360) 786-7958",
+      "email": "Dan.Bronoske@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 28,
+        "agency": "House",
+        "candidate_name": "Dan Bronoske",
+        "vote_pct": 66.74,
+        "margin_pct": 34.01,
+        "opponent_name": "Kerry Hills",
+        "total_votes": 45737,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "20752",
+      "name": "Dan Griffey",
+      "chamber": "House",
+      "party": "R",
+      "district": "35",
+      "phone": "(360) 786-7966",
+      "email": "dan.griffey@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 35,
+        "agency": "House",
+        "candidate_name": "Dan Griffey",
+        "vote_pct": 52.35,
+        "margin_pct": 4.83,
+        "opponent_name": "Jim Pierson",
+        "total_votes": 78582,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36562",
+      "name": "Danica Noble",
+      "chamber": "House",
+      "party": "D",
+      "district": "32",
+      "phone": null,
+      "email": "Danica.Noble@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 32,
+        "agency": "House",
+        "candidate_name": "Danica Noble",
+        "vote_pct": 50.94,
+        "margin_pct": 3.46,
+        "opponent_name": "Keith Scully",
+        "total_votes": 63013,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34030",
+      "name": "Darya Farivar",
+      "chamber": "House",
+      "party": "D",
+      "district": "46",
+      "phone": "(360) 786-7818",
+      "email": "Darya.Farivar@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 46,
+        "agency": "House",
+        "candidate_name": "Darya Farivar",
+        "vote_pct": 89.55,
+        "margin_pct": 79.46,
+        "opponent_name": "Rodney 'Star' Thornley",
+        "total_votes": 73853,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29095",
+      "name": "Dave Paul",
+      "chamber": "House",
+      "party": "D",
+      "district": "10",
+      "phone": "(360) 786-7914",
+      "email": "dave.paul@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 10,
+        "agency": "House",
+        "candidate_name": "Dave Paul",
+        "vote_pct": 58.4,
+        "margin_pct": 16.93,
+        "opponent_name": "Tim Hazelo",
+        "total_votes": 76400,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36559",
+      "name": "David Berg",
+      "chamber": "House",
+      "party": "D",
+      "district": "25",
+      "phone": null,
+      "email": "David.Berg@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 25,
+        "agency": "House",
+        "candidate_name": "David Berg",
+        "vote_pct": 50.84,
+        "margin_pct": 1.74,
+        "opponent_name": "Michael Keaton",
+        "total_votes": 57138,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31523",
+      "name": "David Hackney",
+      "chamber": "House",
+      "party": "D",
+      "district": "11",
+      "phone": "(360) 786-7956",
+      "email": "David.Hackney@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 11,
+        "agency": "House",
+        "candidate_name": "David Hackney",
+        "vote_pct": 56.98,
+        "margin_pct": 16.85,
+        "opponent_name": "Ashley Fedan",
+        "total_votes": 43906,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29877",
+      "name": "Davina Duerr",
+      "chamber": "House",
+      "party": "D",
+      "district": "1",
+      "phone": "(360) 786-7928",
+      "email": "davina.duerr@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 1,
+        "agency": "House",
+        "candidate_name": "Davina Duerr",
+        "vote_pct": 73.04,
+        "margin_pct": 46.2,
+        "opponent_name": "Maggie Wang",
+        "total_votes": 71137,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35470",
+      "name": "Deborah Krishnadasan",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "26",
+      "phone": "(360) 786-7650",
+      "email": "Deborah.Krishnadasan@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 26,
+        "agency": "Senate",
+        "candidate_name": "Deborah Krishnadasan",
+        "vote_pct": 56.21,
+        "margin_pct": 12.53,
+        "opponent_name": "Gary Parker",
+        "total_votes": 78441,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "11403",
+      "name": "Debra Entenman",
+      "chamber": "House",
+      "party": "D",
+      "district": "47",
+      "phone": "(360) 786-7918",
+      "email": "Debra.Entenman@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 47,
+        "agency": "House",
+        "candidate_name": "Debra Jean Entenman",
+        "vote_pct": 63.7,
+        "margin_pct": 27.96,
+        "opponent_name": "Cobi Clark",
+        "total_votes": 50388,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29106",
+      "name": "Debra Lekanoff",
+      "chamber": "House",
+      "party": "D",
+      "district": "40",
+      "phone": "(360) 786-7800",
+      "email": "debra.lekanoff@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 40,
+        "agency": "House",
+        "candidate_name": "Debra Lekanoff",
+        "vote_pct": 72.38,
+        "margin_pct": 44.85,
+        "opponent_name": "Cindy Carter",
+        "total_votes": 80036,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36550",
+      "name": "Deken Letinich",
+      "chamber": "House",
+      "party": "D",
+      "district": "18",
+      "phone": null,
+      "email": "Deken.Letinich@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 18,
+        "agency": "House",
+        "candidate_name": "Deken Letinich",
+        "vote_pct": 53.79,
+        "margin_pct": 7.8,
+        "opponent_name": "John Ley",
+        "total_votes": 73376,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15809",
+      "name": "Derek Stanford",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "1",
+      "phone": "(360) 786-7600",
+      "email": "derek.stanford@leg.wa.gov"
+    },
+    {
+      "member_id": "36558",
+      "name": "Diana Perez",
+      "chamber": "House",
+      "party": "D",
+      "district": "17",
+      "phone": null,
+      "email": "Diana.Perez@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 17,
+        "agency": "House",
+        "candidate_name": "Diana H. Perez",
+        "vote_pct": 55.38,
+        "margin_pct": 10.91,
+        "opponent_name": "David Stuebe",
+        "total_votes": 76912,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "16499",
+      "name": "Drew Hansen",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "23",
+      "phone": "(360) 786-7644",
+      "email": "drew.hansen@leg.wa.gov"
+    },
+    {
+      "member_id": "17221",
+      "name": "Drew MacEwen",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "35",
+      "phone": "(360) 786-7668",
+      "email": "drew.macewen@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 35,
+        "agency": "Senate",
+        "candidate_name": "Drew C MacEwen",
+        "vote_pct": 50.12,
+        "margin_pct": 0.35,
+        "opponent_name": "Carolina Mejia",
+        "total_votes": 78794,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "20756",
+      "name": "Drew Stokesbary",
+      "chamber": "House",
+      "party": "R",
+      "district": "31",
+      "phone": "(360) 786-7846",
+      "email": "drew.stokesbary@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 31,
+        "agency": "House",
+        "candidate_name": "Drew Stokesbary",
+        "vote_pct": 56.78,
+        "margin_pct": 13.62,
+        "opponent_name": "Stephen Szczurko-Walton",
+        "total_votes": 65646,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "7635",
+      "name": "Ed Orcutt",
+      "chamber": "House",
+      "party": "R",
+      "district": "20",
+      "phone": "(360) 786-7990",
+      "email": "ed.orcutt@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 20,
+        "agency": "House",
+        "candidate_name": "Ed Orcutt",
+        "vote_pct": 62.6,
+        "margin_pct": 25.37,
+        "opponent_name": "Evan Jones",
+        "total_votes": 79377,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35464",
+      "name": "Edwin Obras",
+      "chamber": "House",
+      "party": "D",
+      "district": "33",
+      "phone": "(360) 786-7834",
+      "email": "Edwin.Obras@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 33,
+        "agency": "House",
+        "candidate_name": "Edwin Obras",
+        "vote_pct": 73.58,
+        "margin_pct": 47.29,
+        "opponent_name": "Chris Martinez",
+        "total_votes": 47318,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34024",
+      "name": "Emily Alvarado",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "34",
+      "phone": "(360) 786-7667",
+      "email": "Emily.Alvarado@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 34,
+        "agency": "Senate",
+        "candidate_name": "Emily Alvarado",
+        "vote_pct": 97.98,
+        "margin_pct": 95.95,
+        "opponent_name": null,
+        "total_votes": 61682,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36551",
+      "name": "Ezequiel Morfin",
+      "chamber": "House",
+      "party": "D",
+      "district": "14",
+      "phone": null,
+      "email": "Ezequiel.Morfin@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 14,
+        "agency": "House",
+        "candidate_name": "Ezequiel Morfin",
+        "vote_pct": 58.46,
+        "margin_pct": 17.36,
+        "opponent_name": "Deb Manjarrez",
+        "total_votes": 28931,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "16596",
+      "name": "Gerry Pollet",
+      "chamber": "House",
+      "party": "D",
+      "district": "46",
+      "phone": "(360) 786-7886",
+      "email": "gerry.pollet@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 46,
+        "agency": "House",
+        "candidate_name": "Gerry Pollet",
+        "vote_pct": 62.69,
+        "margin_pct": 26.01,
+        "opponent_name": "Will Dreher",
+        "total_votes": 72906,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34760",
+      "name": "Greg Nance",
+      "chamber": "House",
+      "party": "D",
+      "district": "23",
+      "phone": "(360) 786-7842",
+      "email": "Greg.Nance@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 23,
+        "agency": "House",
+        "candidate_name": "Greg Nance",
+        "vote_pct": 69.78,
+        "margin_pct": 39.76,
+        "opponent_name": "Lance Byrd",
+        "total_votes": 75521,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35476",
+      "name": "Hillary Pham",
+      "chamber": "House",
+      "party": "R",
+      "district": "4",
+      "phone": null,
+      "email": "PHAM_HI@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 4,
+        "agency": "House",
+        "candidate_name": "Hillary Q. Pham",
+        "vote_pct": 49.39,
+        "margin_pct": 5.38,
+        "opponent_name": "Trent Maier",
+        "total_votes": 60171,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35407",
+      "name": "Hunter Abell",
+      "chamber": "House",
+      "party": "R",
+      "district": "7",
+      "phone": "(360) 786-7988",
+      "email": "Hunter.Abell@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 7,
+        "agency": "House",
+        "candidate_name": "Hunter Abell",
+        "vote_pct": 96.35,
+        "margin_pct": 92.7,
+        "opponent_name": null,
+        "total_votes": 51711,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36553",
+      "name": "Jaelynn Scott",
+      "chamber": "House",
+      "party": "D",
+      "district": "37",
+      "phone": null,
+      "email": "Jaelynn.Scott@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 37,
+        "agency": "House",
+        "candidate_name": "Jaelynn Scott",
+        "vote_pct": 87.56,
+        "margin_pct": 75.77,
+        "opponent_name": "Evon McCorkle",
+        "total_votes": 63161,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17241",
+      "name": "Jake Fey",
+      "chamber": "House",
+      "party": "D",
+      "district": "27",
+      "phone": "(360) 786-7974",
+      "email": "jake.fey@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 27,
+        "agency": "House",
+        "candidate_name": "Jake Fey",
+        "vote_pct": 96.63,
+        "margin_pct": 93.26,
+        "opponent_name": null,
+        "total_votes": 49611,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "12002",
+      "name": "Jamie Pedersen",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "43",
+      "phone": "(360) 786-7628",
+      "email": "jamie.pedersen@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 43,
+        "agency": "Senate",
+        "candidate_name": "Jamie Pedersen",
+        "vote_pct": 71.49,
+        "margin_pct": 43.88,
+        "opponent_name": "Hannah Sabio-Howell",
+        "total_votes": 65983,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31530",
+      "name": "Jamila Taylor",
+      "chamber": "House",
+      "party": "D",
+      "district": "30",
+      "phone": "(360) 786-7898",
+      "email": "Jamila.Taylor@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 30,
+        "agency": "House",
+        "candidate_name": "Jamila E. Taylor",
+        "vote_pct": 65.68,
+        "margin_pct": 31.45,
+        "opponent_name": "Tiffany Bowyer",
+        "total_votes": 44685,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35736",
+      "name": "Janice Zahn",
+      "chamber": "House",
+      "party": "D",
+      "district": "41",
+      "phone": "(360) 786-7894",
+      "email": "Janice.Zahn@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 41,
+        "agency": "House",
+        "candidate_name": "Janice Zahn",
+        "vote_pct": 70.8,
+        "margin_pct": 41.74,
+        "opponent_name": "Elle Nguyen",
+        "total_votes": 64504,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "27975",
+      "name": "Javier Valdez",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "46",
+      "phone": "(360) 786-7690",
+      "email": "javier.valdez@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 46,
+        "agency": "Senate",
+        "candidate_name": "Javier Valdez",
+        "vote_pct": 89.85,
+        "margin_pct": 79.85,
+        "opponent_name": "Sandra Stephens",
+        "total_votes": 76138,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17223",
+      "name": "Jeff Holy",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "6",
+      "phone": "(360) 786-7610",
+      "email": "jeff.holy@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 6,
+        "agency": "Senate",
+        "candidate_name": "Jeff Holy",
+        "vote_pct": 91.58,
+        "margin_pct": 83.15,
+        "opponent_name": null,
+        "total_votes": 45698,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31537",
+      "name": "Jeff Wilson",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "19",
+      "phone": "(360) 786-7636",
+      "email": "Jeff.Wilson@leg.wa.gov"
+    },
+    {
+      "member_id": "36572",
+      "name": "Jenn Marie Strickling",
+      "chamber": "House",
+      "party": "D",
+      "district": "25",
+      "phone": null,
+      "email": "JennMarie.Strickling@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 25,
+        "agency": "House",
+        "candidate_name": "Jenn Marie Strickling",
+        "vote_pct": 50.04,
+        "margin_pct": 0.14,
+        "opponent_name": "Cyndy Jacobsen",
+        "total_votes": 57044,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29098",
+      "name": "Jeremie Dufault",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "15",
+      "phone": "(360) 786-7874",
+      "email": "DUFAULT_JE@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 15,
+        "agency": "Senate",
+        "candidate_name": "Jeremie Dufault",
+        "vote_pct": 94.36,
+        "margin_pct": 88.72,
+        "opponent_name": null,
+        "total_votes": 42537,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17117",
+      "name": "Jessica Bateman",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "22",
+      "phone": "(360) 786-7642",
+      "email": "jessica.bateman@leg.wa.gov"
+    },
+    {
+      "member_id": "36543",
+      "name": "Jessica Forsythe",
+      "chamber": "House",
+      "party": "D",
+      "district": "48",
+      "phone": null,
+      "email": "Jessica.Forsythe@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 48,
+        "agency": "House",
+        "candidate_name": "Jessica Forsythe",
+        "vote_pct": 52.68,
+        "margin_pct": 6.82,
+        "opponent_name": "Amy Walen",
+        "total_votes": 44542,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "2584",
+      "name": "Jim McCune",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "2",
+      "phone": "(360) 786-7602",
+      "email": "jim.mccune@leg.wa.gov"
+    },
+    {
+      "member_id": "27181",
+      "name": "Jim Walsh",
+      "chamber": "House",
+      "party": "R",
+      "district": "19",
+      "phone": "(360) 786-7806",
+      "email": "jim.walsh@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 19,
+        "agency": "House",
+        "candidate_name": "Jim Walsh",
+        "vote_pct": 55.32,
+        "margin_pct": 10.76,
+        "opponent_name": "Kevin Moynihan",
+        "total_votes": 68953,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "13198",
+      "name": "Joe Fitzgibbon",
+      "chamber": "House",
+      "party": "D",
+      "district": "34",
+      "phone": "(360) 786-7952",
+      "email": "joe.fitzgibbon@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 34,
+        "agency": "House",
+        "candidate_name": "Joe Fitzgibbon",
+        "vote_pct": 67.64,
+        "margin_pct": 36.32,
+        "opponent_name": "Mary Anito",
+        "total_votes": 69783,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "13209",
+      "name": "Joe Schmick",
+      "chamber": "House",
+      "party": "R",
+      "district": "9",
+      "phone": "(360) 786-7844",
+      "email": "joe.schmick@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 9,
+        "agency": "House",
+        "candidate_name": "Joe Schmick",
+        "vote_pct": 60.81,
+        "margin_pct": 21.78,
+        "opponent_name": "Karina Wallace",
+        "total_votes": 66562,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34037",
+      "name": "Joe Timmons",
+      "chamber": "House",
+      "party": "D",
+      "district": "42",
+      "phone": "(360) 786-7854",
+      "email": "Joe.Timmons@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 42,
+        "agency": "House",
+        "candidate_name": "Joe Timmons",
+        "vote_pct": 56.4,
+        "margin_pct": 12.89,
+        "opponent_name": "Justin Pike",
+        "total_votes": 78417,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31525",
+      "name": "Joel McEntire",
+      "chamber": "House",
+      "party": "R",
+      "district": "19",
+      "phone": "(360) 786-7870",
+      "email": "Joel.McEntire@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 19,
+        "agency": "House",
+        "candidate_name": "Joel McEntire",
+        "vote_pct": 54.84,
+        "margin_pct": 9.91,
+        "opponent_name": "Terry Carlson",
+        "total_votes": 68425,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17289",
+      "name": "John Braun",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "20",
+      "phone": "(360) 786-7638",
+      "email": "John.Braun@leg.wa.gov"
+    },
+    {
+      "member_id": "3476",
+      "name": "John Lovick",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "44",
+      "phone": "(360) 786-7686",
+      "email": "john.lovick@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 44,
+        "agency": "Senate",
+        "candidate_name": "John Lovick",
+        "vote_pct": 62.21,
+        "margin_pct": 24.51,
+        "opponent_name": "Sherri Larkin",
+        "total_votes": 63756,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36539",
+      "name": "Jonathan Bingle",
+      "chamber": "House",
+      "party": "R",
+      "district": "6",
+      "phone": null,
+      "email": "Jonathan.Bingle@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 6,
+        "agency": "House",
+        "candidate_name": "Jonathan Bingle",
+        "vote_pct": 56.6,
+        "margin_pct": 13.4,
+        "opponent_name": "Julia Payne",
+        "total_votes": 63461,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35416",
+      "name": "Joshua Penner",
+      "chamber": "House",
+      "party": "R",
+      "district": "31",
+      "phone": "(360) 786-7866",
+      "email": "Joshua.Penner@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 31,
+        "agency": "House",
+        "candidate_name": "Joshua Penner",
+        "vote_pct": 54.12,
+        "margin_pct": 8.31,
+        "opponent_name": "John Bielka",
+        "total_votes": 65567,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36554",
+      "name": "Joshua Thompson",
+      "chamber": "House",
+      "party": "R",
+      "district": "13",
+      "phone": null,
+      "email": "Joshua.Thompson@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 13,
+        "agency": "House",
+        "candidate_name": "Joshua Thompson",
+        "vote_pct": 52.55,
+        "margin_pct": 7.36,
+        "opponent_name": "Deanna Martinez",
+        "total_votes": 44750,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34033",
+      "name": "Julia Reed",
+      "chamber": "House",
+      "party": "D",
+      "district": "36",
+      "phone": "(360) 786-7814",
+      "email": "Julia.Reed@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 36,
+        "agency": "House",
+        "candidate_name": "Julia Grant Reed",
+        "vote_pct": 98.72,
+        "margin_pct": 97.45,
+        "opponent_name": null,
+        "total_votes": 70501,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34028",
+      "name": "Julio Cortes",
+      "chamber": "House",
+      "party": "D",
+      "district": "38",
+      "phone": "(360) 786-7840",
+      "email": "Julio.Cortes@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 38,
+        "agency": "House",
+        "candidate_name": "Julio Cortes",
+        "vote_pct": 66.34,
+        "margin_pct": 33.47,
+        "opponent_name": "Thomas (Jeff) Kelly",
+        "total_votes": 51168,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "18265",
+      "name": "June Robinson",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "38",
+      "phone": "(360) 786-7674",
+      "email": "june.robinson@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 38,
+        "agency": "Senate",
+        "candidate_name": "June Robinson",
+        "vote_pct": 65.35,
+        "margin_pct": 30.86,
+        "opponent_name": "Brad Bender",
+        "total_votes": 53341,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36549",
+      "name": "Kaylee Kuehn",
+      "chamber": "House",
+      "party": "D",
+      "district": "24",
+      "phone": null,
+      "email": "Kaylee.Kuehn@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 24,
+        "agency": "House",
+        "candidate_name": "Kaylee Kuehn",
+        "vote_pct": 54.61,
+        "margin_pct": 9.47,
+        "opponent_name": "Marcia Kelbon",
+        "total_votes": 81037,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29096",
+      "name": "Keith Goehner",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "12",
+      "phone": "(360) 786-7622",
+      "email": "keith.goehner@leg.wa.gov"
+    },
+    {
+      "member_id": "28317",
+      "name": "Keith Wagoner",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "39",
+      "phone": "(360) 786-7676",
+      "email": "keith.wagoner@leg.wa.gov"
+    },
+    {
+      "member_id": "36555",
+      "name": "Kelabe Tewolde",
+      "chamber": "House",
+      "party": "D",
+      "district": "37",
+      "phone": null,
+      "email": "Kelabe.Tewolde@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 37,
+        "agency": "House",
+        "candidate_name": "Kelabe Tewolde",
+        "vote_pct": 65.03,
+        "margin_pct": 30.61,
+        "opponent_name": "Sharon Tomiko Santos",
+        "total_votes": 64106,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36544",
+      "name": "Kim Harless Felix",
+      "chamber": "House",
+      "party": "D",
+      "district": "49",
+      "phone": null,
+      "email": "Kim.HarlessFelix@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 49,
+        "agency": "House",
+        "candidate_name": "Kim D. Harless",
+        "vote_pct": 69.43,
+        "margin_pct": 39.13,
+        "opponent_name": "Sarah Mittelman",
+        "total_votes": 60156,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36561",
+      "name": "Krista Perez",
+      "chamber": "House",
+      "party": "D",
+      "district": "29",
+      "phone": null,
+      "email": "Krista.Perez@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 29,
+        "agency": "House",
+        "candidate_name": "Krista Perez",
+        "vote_pct": 50.34,
+        "margin_pct": 3.78,
+        "opponent_name": "Melanie Morgan",
+        "total_votes": 35120,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "27182",
+      "name": "Kristine Reeves",
+      "chamber": "House",
+      "party": "D",
+      "district": "30",
+      "phone": "(360) 786-7830",
+      "email": "kristine.reeves@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 30,
+        "agency": "House",
+        "candidate_name": "Kristine Reeves",
+        "vote_pct": 65.48,
+        "margin_pct": 31.23,
+        "opponent_name": "Paul McDaniel",
+        "total_votes": 43827,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29104",
+      "name": "Lauren Davis",
+      "chamber": "House",
+      "party": "D",
+      "district": "32",
+      "phone": "(360) 786-7910",
+      "email": "Lauren.Davis@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 32,
+        "agency": "House",
+        "candidate_name": "Lauren Davis",
+        "vote_pct": 69.97,
+        "margin_pct": 41.37,
+        "opponent_name": "Imraan Siddiqi",
+        "total_votes": 62444,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15817",
+      "name": "Laurie Jinkins",
+      "chamber": "House",
+      "party": "D",
+      "district": "27",
+      "phone": "(360) 786-7930",
+      "email": "laurie.jinkins@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 27,
+        "agency": "House",
+        "candidate_name": "Laurie Jinkins",
+        "vote_pct": 76.47,
+        "margin_pct": 53.17,
+        "opponent_name": "Carole Sue Braaten",
+        "total_votes": 61793,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "18458",
+      "name": "Leonard Christian",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "4",
+      "phone": "(360) 786-7606",
+      "email": "leonard.christian@leg.wa.gov"
+    },
+    {
+      "member_id": "18546",
+      "name": "Lillian Ortiz-Self",
+      "chamber": "House",
+      "party": "D",
+      "district": "21",
+      "phone": "(360) 786-7972",
+      "email": "lillian.ortiz-self@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 21,
+        "agency": "House",
+        "candidate_name": "Lillian Ortiz-Self",
+        "vote_pct": 71.99,
+        "margin_pct": 44.52,
+        "opponent_name": "Bruce Guthrie",
+        "total_votes": 57265,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29092",
+      "name": "Lisa Callan",
+      "chamber": "House",
+      "party": "D",
+      "district": "5",
+      "phone": "(360) 786-7876",
+      "email": "Lisa.Callan@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 5,
+        "agency": "House",
+        "candidate_name": "Lisa Callan",
+        "vote_pct": 58.46,
+        "margin_pct": 17.02,
+        "opponent_name": "Patrick Peacock",
+        "total_votes": 72875,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35415",
+      "name": "Lisa Parshley",
+      "chamber": "House",
+      "party": "D",
+      "district": "22",
+      "phone": "(360) 786-7992",
+      "email": "Lisa.Parshley@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 22,
+        "agency": "House",
+        "candidate_name": "Lisa Parshley",
+        "vote_pct": 65.97,
+        "margin_pct": 34.87,
+        "opponent_name": "Jamie Keenan-deVargas",
+        "total_votes": 67008,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "27211",
+      "name": "Lisa Wellman",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "41",
+      "phone": "(360) 786-7641",
+      "email": "lisa.wellman@leg.wa.gov"
+    },
+    {
+      "member_id": "31531",
+      "name": "Liz Berry",
+      "chamber": "House",
+      "party": "D",
+      "district": "36",
+      "phone": "(360) 786-7860",
+      "email": "Liz.Berry@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 36,
+        "agency": "House",
+        "candidate_name": "Liz Berry",
+        "vote_pct": 98.73,
+        "margin_pct": 97.47,
+        "opponent_name": null,
+        "total_votes": 70187,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29548",
+      "name": "Liz Lovelett",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "40",
+      "phone": "(360) 786-7678",
+      "email": "liz.lovelett@leg.wa.gov"
+    },
+    {
+      "member_id": "36546",
+      "name": "Luc Jasmin",
+      "chamber": "House",
+      "party": "D",
+      "district": "3",
+      "phone": null,
+      "email": "Luc.Jasmin@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 3,
+        "agency": "House",
+        "candidate_name": "Luc Jasmin III",
+        "vote_pct": 64.2,
+        "margin_pct": 28.57,
+        "opponent_name": "Natalie Poulson",
+        "total_votes": 65109,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "28022",
+      "name": "Manka Dhingra",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "45",
+      "phone": "(360) 786-7672",
+      "email": "manka.dhingra@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 45,
+        "agency": "Senate",
+        "candidate_name": "Manka Dhingra",
+        "vote_pct": 93.49,
+        "margin_pct": 86.98,
+        "opponent_name": null,
+        "total_votes": 52147,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15706",
+      "name": "Marcus Riccelli",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "3",
+      "phone": "(360) 786-7604",
+      "email": "marcus.riccelli@leg.wa.gov"
+    },
+    {
+      "member_id": "29102",
+      "name": "Mari Leavitt",
+      "chamber": "House",
+      "party": "D",
+      "district": "28",
+      "phone": "(360) 786-7890",
+      "email": "mari.leavitt@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 28,
+        "agency": "House",
+        "candidate_name": "Mari Leavitt",
+        "vote_pct": 64.34,
+        "margin_pct": 28.82,
+        "opponent_name": "Kathy Richardson",
+        "total_votes": 47164,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31524",
+      "name": "Mark Klicker",
+      "chamber": "House",
+      "party": "R",
+      "district": "16",
+      "phone": "(360) 786-7836",
+      "email": "Mark.Klicker@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 16,
+        "agency": "House",
+        "candidate_name": "Mark Klicker",
+        "vote_pct": 57.23,
+        "margin_pct": 14.54,
+        "opponent_name": "Kyle Palmer",
+        "total_votes": 59120,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "652",
+      "name": "Mark Schoesler",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "9",
+      "phone": "(360) 786-7620",
+      "email": "mark.schoesler@leg.wa.gov"
+    },
+    {
+      "member_id": "13546",
+      "name": "Marko Liias",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "21",
+      "phone": "(360) 786-7640",
+      "email": "marko.liias@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 21,
+        "agency": "Senate",
+        "candidate_name": "Marko Liias",
+        "vote_pct": 72.1,
+        "margin_pct": 44.52,
+        "opponent_name": "Riaz Khan",
+        "total_votes": 58746,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "21490",
+      "name": "Mary Dye",
+      "chamber": "House",
+      "party": "R",
+      "district": "9",
+      "phone": "(360) 786-7942",
+      "email": "mary.dye@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 9,
+        "agency": "House",
+        "candidate_name": "Mary Dye",
+        "vote_pct": 93.35,
+        "margin_pct": 86.69,
+        "opponent_name": null,
+        "total_votes": 49850,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31542",
+      "name": "Mary Fosse",
+      "chamber": "House",
+      "party": "D",
+      "district": "38",
+      "phone": "(360) 786-7864",
+      "email": "Mary.Fosse@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 38,
+        "agency": "House",
+        "candidate_name": "Mary Fosse",
+        "vote_pct": 93.42,
+        "margin_pct": 86.85,
+        "opponent_name": null,
+        "total_votes": 41704,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35413",
+      "name": "Matt Marshall",
+      "chamber": "House",
+      "party": "R",
+      "district": "2",
+      "phone": "(360) 786-7912",
+      "email": "Matt.Marshall@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 2,
+        "agency": "House",
+        "candidate_name": "Matt Marshall",
+        "vote_pct": 56.43,
+        "margin_pct": 12.97,
+        "opponent_name": "Angela Taylor",
+        "total_votes": 59875,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "18264",
+      "name": "Mia Gregerson",
+      "chamber": "House",
+      "party": "D",
+      "district": "33",
+      "phone": "(360) 786-7868",
+      "email": "mia.gregerson@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 33,
+        "agency": "House",
+        "candidate_name": "Mia Su-Ling Gregerson",
+        "vote_pct": 74.02,
+        "margin_pct": 48.21,
+        "opponent_name": "Yuri Marinchik",
+        "total_votes": 46937,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36571",
+      "name": "Michael Shepard",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "42",
+      "phone": null,
+      "email": "Michael.Shepard@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 42,
+        "agency": "Senate",
+        "candidate_name": "Michael Alvarez Shepard",
+        "vote_pct": 56.55,
+        "margin_pct": 13.21,
+        "opponent_name": "Erika Creydt",
+        "total_votes": 78646,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "26176",
+      "name": "Mike Chapman",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "24",
+      "phone": "(360) 786-7646",
+      "email": "mike.chapman@leg.wa.gov"
+    },
+    {
+      "member_id": "10546",
+      "name": "Mike Steele",
+      "chamber": "House",
+      "party": "R",
+      "district": "12",
+      "phone": "(360) 786-7832",
+      "email": "mike.steele@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 12,
+        "agency": "House",
+        "candidate_name": "Mike Steele",
+        "vote_pct": 54.71,
+        "margin_pct": 9.55,
+        "opponent_name": "Maggie Adams",
+        "total_votes": 72745,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17279",
+      "name": "Monica Jurado Stonier",
+      "chamber": "House",
+      "party": "D",
+      "district": "49",
+      "phone": "(360) 786-7872",
+      "email": "monica.stonier@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 49,
+        "agency": "House",
+        "candidate_name": "Monica Jurado Stonier",
+        "vote_pct": 71.42,
+        "margin_pct": 43.11,
+        "opponent_name": "Derek Thompson",
+        "total_votes": 59834,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29107",
+      "name": "My-Linh Thai",
+      "chamber": "House",
+      "party": "D",
+      "district": "41",
+      "phone": "(360) 786-7926",
+      "email": "my-linh.thai@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 41,
+        "agency": "House",
+        "candidate_name": "My-Linh T Thai",
+        "vote_pct": 60.2,
+        "margin_pct": 20.54,
+        "opponent_name": "Michael Rosen",
+        "total_votes": 63841,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35429",
+      "name": "Natasha Hill",
+      "chamber": "House",
+      "party": "D",
+      "district": "3",
+      "phone": "(360) 786-7888",
+      "email": "Natasha.Hill@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 3,
+        "agency": "House",
+        "candidate_name": "Natasha Hill",
+        "vote_pct": 66.14,
+        "margin_pct": 32.48,
+        "opponent_name": "Tony Kiepe",
+        "total_votes": 65180,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "26178",
+      "name": "Nicole Macri",
+      "chamber": "House",
+      "party": "D",
+      "district": "43",
+      "phone": "(360) 786-7826",
+      "email": "nicole.macri@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 43,
+        "agency": "House",
+        "candidate_name": "Nicole Macri",
+        "vote_pct": 91.07,
+        "margin_pct": 82.94,
+        "opponent_name": "Alby Clendennin",
+        "total_votes": 64125,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34047",
+      "name": "Nikki Torres",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "8",
+      "phone": "(360) 786-7614",
+      "email": "Nikki.Torres@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 8,
+        "agency": "Senate",
+        "candidate_name": "Nikki Torres",
+        "vote_pct": 52.75,
+        "margin_pct": 7.47,
+        "opponent_name": "Gabe Galbraith",
+        "total_votes": 52363,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "23902",
+      "name": "Noel Frame",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "36",
+      "phone": "(360) 786-7670",
+      "email": "noel.frame@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 36,
+        "agency": "Senate",
+        "candidate_name": "Noel C. Frame",
+        "vote_pct": 87.61,
+        "margin_pct": 75.38,
+        "opponent_name": "Jillian England",
+        "total_votes": 84573,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35655",
+      "name": "Osman Salahuddin",
+      "chamber": "House",
+      "party": "D",
+      "district": "48",
+      "phone": "(360) 786-7936",
+      "email": "Osman.Salahuddin@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 48,
+        "agency": "House",
+        "candidate_name": "Osman Salahuddin",
+        "vote_pct": 69.19,
+        "margin_pct": 38.52,
+        "opponent_name": "Jeffery Poppe",
+        "total_votes": 48963,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36556",
+      "name": "Patrick Stickney",
+      "chamber": "House",
+      "party": "D",
+      "district": "29",
+      "phone": null,
+      "email": "Patrick.Stickney@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 29,
+        "agency": "House",
+        "candidate_name": "Patrick Stickney",
+        "vote_pct": 49.14,
+        "margin_pct": 1.6,
+        "opponent_name": "Joe Bushnell",
+        "total_votes": 34540,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "15813",
+      "name": "Paul Harris",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "17",
+      "phone": "(360) 786-7632",
+      "email": "paul.harris@leg.wa.gov"
+    },
+    {
+      "member_id": "31535",
+      "name": "Perry Dozier",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "16",
+      "phone": "(360) 786-7630",
+      "email": "Perry.Dozier@leg.wa.gov"
+    },
+    {
+      "member_id": "31526",
+      "name": "Peter Abbarno",
+      "chamber": "House",
+      "party": "R",
+      "district": "20",
+      "phone": "(360) 786-7896",
+      "email": "Peter.Abbarno@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 20,
+        "agency": "House",
+        "candidate_name": "Peter Abbarno",
+        "vote_pct": 65.34,
+        "margin_pct": 30.89,
+        "opponent_name": "Andy Zahn",
+        "total_votes": 79444,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "3474",
+      "name": "Phil Fortunato",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "31",
+      "phone": "(360) 786-7660",
+      "email": "phil.fortunato@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 31,
+        "agency": "Senate",
+        "candidate_name": "Phil Fortunato",
+        "vote_pct": 54.53,
+        "margin_pct": 9.11,
+        "opponent_name": "Tamara Stramel",
+        "total_votes": 66016,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36547",
+      "name": "Randi Knott",
+      "chamber": "House",
+      "party": "D",
+      "district": "18",
+      "phone": null,
+      "email": "Randi.Knott@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 18,
+        "agency": "House",
+        "candidate_name": "Randi L. Knott",
+        "vote_pct": 52.4,
+        "margin_pct": 4.97,
+        "opponent_name": "Stephanie McClintock",
+        "total_votes": 73542,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36564",
+      "name": "Reedy Berg",
+      "chamber": "House",
+      "party": "R",
+      "district": "15",
+      "phone": null,
+      "email": "Reedy.Berg@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 15,
+        "agency": "House",
+        "candidate_name": "Reedy Berg",
+        "vote_pct": 61.65,
+        "margin_pct": 23.72,
+        "opponent_name": "Liz Hallock",
+        "total_votes": 54644,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36545",
+      "name": "Renee Hernandez Greenfield",
+      "chamber": "House",
+      "party": "D",
+      "district": "26",
+      "phone": null,
+      "email": "Renee.HernandezGreenfield@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 26,
+        "agency": "House",
+        "candidate_name": "Renee Hernandez Greenfield",
+        "vote_pct": 53.47,
+        "margin_pct": 7.1,
+        "opponent_name": "Katy Cornell",
+        "total_votes": 78177,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31521",
+      "name": "Rob Chase",
+      "chamber": "House",
+      "party": "R",
+      "district": "4",
+      "phone": "(360) 786-7984",
+      "email": "Rob.Chase@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 4,
+        "agency": "House",
+        "candidate_name": "Rob Chase",
+        "vote_pct": 56.64,
+        "margin_pct": 13.55,
+        "opponent_name": "Rob Tupper",
+        "total_votes": 68526,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "11999",
+      "name": "Roger Goodman",
+      "chamber": "House",
+      "party": "D",
+      "district": "45",
+      "phone": "(360) 786-7878",
+      "email": "roger.goodman@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 45,
+        "agency": "House",
+        "candidate_name": "Roger Goodman",
+        "vote_pct": 71.48,
+        "margin_pct": 43.08,
+        "opponent_name": "JoAnn Tolentino",
+        "total_votes": 67800,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "29908",
+      "name": "Ron Muzzall",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "10",
+      "phone": "(360) 786-7618",
+      "email": "ron.muzzall@leg.wa.gov"
+    },
+    {
+      "member_id": "34031",
+      "name": "Sam Low",
+      "chamber": "House",
+      "party": "R",
+      "district": "39",
+      "phone": "(360) 786-7967",
+      "email": "Sam.Low@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 39,
+        "agency": "House",
+        "candidate_name": "Sam Low",
+        "vote_pct": 54.56,
+        "margin_pct": 9.21,
+        "opponent_name": "Kathryn Lewandowsky",
+        "total_votes": 66715,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "27494",
+      "name": "Sharlett Mena",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "29",
+      "phone": "(360) 786-7656",
+      "email": "sharlett.mena@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 29,
+        "agency": "Senate",
+        "candidate_name": "Sharlett Mena",
+        "vote_pct": 70.81,
+        "margin_pct": 44.51,
+        "opponent_name": "David Anderson",
+        "total_votes": 35384,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35430",
+      "name": "Shaun Scott",
+      "chamber": "House",
+      "party": "D",
+      "district": "43",
+      "phone": "(360) 786-7920",
+      "email": "Shaun.Scott@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 43,
+        "agency": "House",
+        "candidate_name": "Shaun Scott",
+        "vote_pct": 97.83,
+        "margin_pct": 95.66,
+        "opponent_name": null,
+        "total_votes": 53195,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "26168",
+      "name": "Shelley Kloba",
+      "chamber": "House",
+      "party": "D",
+      "district": "1",
+      "phone": "(360) 786-7900",
+      "email": "shelley.kloba@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 1,
+        "agency": "House",
+        "candidate_name": "Shelley Kloba",
+        "vote_pct": 72.45,
+        "margin_pct": 45.07,
+        "opponent_name": "Cliff Moon",
+        "total_votes": 70887,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "11952",
+      "name": "Shelly Short",
+      "chamber": "Senate",
+      "party": "R",
+      "district": "7",
+      "phone": "(360) 786-7612",
+      "email": "shelly.short@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 7,
+        "agency": "Senate",
+        "candidate_name": "Shelly Short",
+        "vote_pct": 67.02,
+        "margin_pct": 34.64,
+        "opponent_name": "Ronald L McCoy",
+        "total_votes": 67697,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36557",
+      "name": "Stacy Willoughby",
+      "chamber": "House",
+      "party": "D",
+      "district": "12",
+      "phone": null,
+      "email": "Stacy.Willoughby@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 12,
+        "agency": "House",
+        "candidate_name": "Stacy Willoughby",
+        "vote_pct": 50.64,
+        "margin_pct": 1.36,
+        "opponent_name": "Brian Burnett",
+        "total_votes": 73086,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34025",
+      "name": "Stephanie Barnard",
+      "chamber": "House",
+      "party": "R",
+      "district": "8",
+      "phone": "(360) 786-7986",
+      "email": "Stephanie.Barnard@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 8,
+        "agency": "House",
+        "candidate_name": "Stephanie Barnard",
+        "vote_pct": 96.55,
+        "margin_pct": 93.11,
+        "opponent_name": null,
+        "total_votes": 41924,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "17227",
+      "name": "Steve Bergquist",
+      "chamber": "House",
+      "party": "D",
+      "district": "11",
+      "phone": "(360) 786-7862",
+      "email": "steve.bergquist@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 11,
+        "agency": "House",
+        "candidate_name": "Steve Bergquist",
+        "vote_pct": 96.59,
+        "margin_pct": 93.18,
+        "opponent_name": null,
+        "total_votes": 38664,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36542",
+      "name": "Steve Ewing",
+      "chamber": "House",
+      "party": "R",
+      "district": "39",
+      "phone": null,
+      "email": "Steve.Ewing@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 39,
+        "agency": "House",
+        "candidate_name": "Steve Ewing",
+        "vote_pct": 52.16,
+        "margin_pct": 4.42,
+        "opponent_name": "Ida Keeley",
+        "total_votes": 66450,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "20755",
+      "name": "Strom Peterson",
+      "chamber": "House",
+      "party": "D",
+      "district": "21",
+      "phone": "(360) 786-7950",
+      "email": "strom.peterson@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 21,
+        "agency": "House",
+        "candidate_name": "Strom Peterson",
+        "vote_pct": 57.83,
+        "margin_pct": 17.05,
+        "opponent_name": "Jason Moon",
+        "total_votes": 55070,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "31536",
+      "name": "T'wina Nobles",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "28",
+      "phone": "(360) 786-7654",
+      "email": "T'wina.Nobles@leg.wa.gov"
+    },
+    {
+      "member_id": "31527",
+      "name": "Tarra Simmons",
+      "chamber": "House",
+      "party": "D",
+      "district": "23",
+      "phone": "(360) 786-7934",
+      "email": "Tarra.Simmons@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 23,
+        "agency": "House",
+        "candidate_name": "Tarra Simmons",
+        "vote_pct": 49.43,
+        "margin_pct": 0.78,
+        "opponent_name": "Daria Ilgen",
+        "total_votes": 70307,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "14205",
+      "name": "Tina Orwall",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "33",
+      "phone": "(360) 786-7664",
+      "email": "tina.orwall@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 33,
+        "agency": "Senate",
+        "candidate_name": "Tina L. Orwall",
+        "vote_pct": 96.26,
+        "margin_pct": 92.53,
+        "opponent_name": null,
+        "total_votes": 38373,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "20761",
+      "name": "Tom Dent",
+      "chamber": "House",
+      "party": "R",
+      "district": "13",
+      "phone": "(360) 786-7932",
+      "email": "tom.dent@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 13,
+        "agency": "House",
+        "candidate_name": "Tom Dent",
+        "vote_pct": 65.83,
+        "margin_pct": 31.8,
+        "opponent_name": "Juan \"Jerry\" Garcia",
+        "total_votes": 52632,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "34029",
+      "name": "Travis Couture",
+      "chamber": "House",
+      "party": "R",
+      "district": "35",
+      "phone": "(360) 786-7902",
+      "email": "Travis.Couture@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 35,
+        "agency": "House",
+        "candidate_name": "Travis Couture",
+        "vote_pct": 52.09,
+        "margin_pct": 4.31,
+        "opponent_name": "Maria Littlesun",
+        "total_votes": 78581,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "27504",
+      "name": "Vandana Slatter",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "48",
+      "phone": "(360) 786-7694",
+      "email": "vandana.slatter@leg.wa.gov",
+      "position": null,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 48,
+        "agency": "Senate",
+        "candidate_name": "Vandana Slatter",
+        "vote_pct": 96.77,
+        "margin_pct": 93.55,
+        "opponent_name": null,
+        "total_votes": 37983,
+        "unopposed": true,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "36548",
+      "name": "Vanessa Kritzer",
+      "chamber": "House",
+      "party": "D",
+      "district": "45",
+      "phone": null,
+      "email": "Vanessa.Kritzer@leg.wa.gov",
+      "position": 2,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 45,
+        "agency": "House",
+        "candidate_name": "Vanessa Kritzer",
+        "vote_pct": 74.86,
+        "margin_pct": 49.98,
+        "opponent_name": "John P Gibbons",
+        "total_votes": 66312,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    },
+    {
+      "member_id": "35410",
+      "name": "Victoria Hunt",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "5",
+      "phone": "(360) 786-7608",
+      "email": "Victoria.Hunt@leg.wa.gov"
+    },
+    {
+      "member_id": "20732",
+      "name": "Yasmin Trudeau",
+      "chamber": "Senate",
+      "party": "D",
+      "district": "27",
+      "phone": "(360) 786-7652",
+      "email": "yasmin.trudeau@leg.wa.gov"
+    },
+    {
+      "member_id": "27391",
+      "name": "Zach Hall",
+      "chamber": "House",
+      "party": "D",
+      "district": "5",
+      "phone": "(360) 786-7852",
+      "email": "HALL_ZA@leg.wa.gov",
+      "position": 1,
+      "election": {
+        "election_year": 2026,
+        "race_type": "general",
+        "district": 5,
+        "agency": "House",
+        "candidate_name": "Zach Hall",
+        "vote_pct": 56.62,
+        "margin_pct": 13.33,
+        "opponent_name": "Michelle Bennett",
+        "total_votes": 73184,
+        "unopposed": false,
+        "source": "https://results.votewa.gov/cdn/results/washington/export-20261103.json"
+      }
+    }
+  ],
+  "committees": [
+    {
+      "name": "Agriculture & Natural Resources",
+      "chamber": "Senate",
+      "slug": "agriculture-natural-resources-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "27494",
+          "member_name": "Sharlett Mena",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "36571",
+          "member_name": "Michael Shepard",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35473",
+          "member_name": "Adrian Cortes",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35470",
+          "member_name": "Deborah Krishnadasan",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "13546",
+          "member_name": "Marko Liias",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "11952",
+          "member_name": "Shelly Short",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Business, Trade & Economic Development",
+      "chamber": "Senate",
+      "slug": "business-trade-economic-development-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "12073",
+          "member_name": "Claudia Kauffman",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35473",
+          "member_name": "Adrian Cortes",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "23902",
+          "member_name": "Noel Frame",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "10030",
+          "member_name": "Bob Hasegawa",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "3476",
+          "member_name": "John Lovick",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15736",
+          "member_name": "Cindy Ryu",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15809",
+          "member_name": "Derek Stanford",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "31535",
+          "member_name": "Perry Dozier",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Early Learning & K-12 Education",
+      "chamber": "Senate",
+      "slug": "early-learning-k-12-education-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "27211",
+          "member_name": "Lisa Wellman",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "31536",
+          "member_name": "T'wina Nobles",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29090",
+          "member_name": "Claire Wilson",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35473",
+          "member_name": "Adrian Cortes",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "16499",
+          "member_name": "Drew Hansen",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35470",
+          "member_name": "Deborah Krishnadasan",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "31535",
+          "member_name": "Perry Dozier",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Environment, Energy & Technology",
+      "chamber": "Senate",
+      "slug": "environment-energy-technology-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "35410",
+          "member_name": "Victoria Hunt",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27504",
+          "member_name": "Vandana Slatter",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "13546",
+          "member_name": "Marko Liias",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29548",
+          "member_name": "Liz Lovelett",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15736",
+          "member_name": "Cindy Ryu",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "36571",
+          "member_name": "Michael Shepard",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "34036",
+          "member_name": "Chipalo Street",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27211",
+          "member_name": "Lisa Wellman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17223",
+          "member_name": "Jeff Holy",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Health & Long-Term Care",
+      "chamber": "Senate",
+      "slug": "senate-health-and-long-term-care",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "17294",
+          "member_name": "Annette Cleveland",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "14205",
+          "member_name": "Tina Orwall",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17117",
+          "member_name": "Jessica Bateman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "26176",
+          "member_name": "Mike Chapman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15706",
+          "member_name": "Marcus Riccelli",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "18265",
+          "member_name": "June Robinson",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15736",
+          "member_name": "Cindy Ryu",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27504",
+          "member_name": "Vandana Slatter",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15813",
+          "member_name": "Paul Harris",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Higher Education & Workforce Development",
+      "chamber": "Senate",
+      "slug": "higher-education-workforce-development-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "31536",
+          "member_name": "T'wina Nobles",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "16499",
+          "member_name": "Drew Hansen",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27504",
+          "member_name": "Vandana Slatter",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "18458",
+          "member_name": "Leonard Christian",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Housing & Local Government",
+      "chamber": "Senate",
+      "slug": "housing-local-government-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "17117",
+          "member_name": "Jessica Bateman",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "34024",
+          "member_name": "Emily Alvarado",
+          "party": "D",
+          "title": "Vice Chair/Housing",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "18265",
+          "member_name": "June Robinson",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29096",
+          "member_name": "Keith Goehner",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Human Services",
+      "chamber": "Senate",
+      "slug": "human-services-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "29090",
+          "member_name": "Claire Wilson",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "34036",
+          "member_name": "Chipalo Street",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "23902",
+          "member_name": "Noel Frame",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "14205",
+          "member_name": "Tina Orwall",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "20732",
+          "member_name": "Yasmin Trudeau",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29318",
+          "member_name": "Alex Ybarra",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Labor & Commerce",
+      "chamber": "Senate",
+      "slug": "labor-commerce-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "34024",
+          "member_name": "Emily Alvarado",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27494",
+          "member_name": "Sharlett Mena",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35410",
+          "member_name": "Victoria Hunt",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15809",
+          "member_name": "Derek Stanford",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "13199",
+          "member_name": "Curtis King",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Law & Justice",
+      "chamber": "Senate",
+      "slug": "law-justice-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "28022",
+          "member_name": "Manka Dhingra",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "20732",
+          "member_name": "Yasmin Trudeau",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "12073",
+          "member_name": "Claudia Kauffman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "3476",
+          "member_name": "John Lovick",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27975",
+          "member_name": "Javier Valdez",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "3474",
+          "member_name": "Phil Fortunato",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "State Government, Tribal Affairs & Elections",
+      "chamber": "Senate",
+      "slug": "state-government-tribal-affairs-elections-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "27975",
+          "member_name": "Javier Valdez",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15736",
+          "member_name": "Cindy Ryu",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "26176",
+          "member_name": "Mike Chapman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "10030",
+          "member_name": "Bob Hasegawa",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15706",
+          "member_name": "Marcus Riccelli",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "31537",
+          "member_name": "Jeff Wilson",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Transportation",
+      "chamber": "Senate",
+      "slug": "transportation-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "13546",
+          "member_name": "Marko Liias",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35470",
+          "member_name": "Deborah Krishnadasan",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "36571",
+          "member_name": "Michael Shepard",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17117",
+          "member_name": "Jessica Bateman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "26176",
+          "member_name": "Mike Chapman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "35410",
+          "member_name": "Victoria Hunt",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29548",
+          "member_name": "Liz Lovelett",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "3476",
+          "member_name": "John Lovick",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "31536",
+          "member_name": "T'wina Nobles",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "14205",
+          "member_name": "Tina Orwall",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27975",
+          "member_name": "Javier Valdez",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "13199",
+          "member_name": "Curtis King",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Ways & Means",
+      "chamber": "Senate",
+      "slug": "ways-means-senate",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "18265",
+          "member_name": "June Robinson",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15809",
+          "member_name": "Derek Stanford",
+          "party": "D",
+          "title": "Vice Chair/Operating",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "23902",
+          "member_name": "Noel Frame",
+          "party": "D",
+          "title": "Vice Chair/Finance",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "20732",
+          "member_name": "Yasmin Trudeau",
+          "party": "D",
+          "title": "Vice Chair/Capital",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "34024",
+          "member_name": "Emily Alvarado",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17294",
+          "member_name": "Annette Cleveland",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "28022",
+          "member_name": "Manka Dhingra",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "16499",
+          "member_name": "Drew Hansen",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "12073",
+          "member_name": "Claudia Kauffman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27494",
+          "member_name": "Sharlett Mena",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "12002",
+          "member_name": "Jamie Pedersen",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15706",
+          "member_name": "Marcus Riccelli",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27504",
+          "member_name": "Vandana Slatter",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "34036",
+          "member_name": "Chipalo Street",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29090",
+          "member_name": "Claire Wilson",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29101",
+          "member_name": "Chris Gildon",
+          "party": "R",
+          "title": "Ranking Member / operating budget",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        },
+        {
+          "member_id": "652",
+          "member_name": "Mark Schoesler",
+          "party": "R",
+          "title": "Ranking Member / capital budget",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Rules",
+      "chamber": "Senate",
+      "slug": "rules-senate",
+      "is_rules": true,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": null,
+          "member_name": "Lieutenant Governor",
+          "title": "Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "10030",
+          "member_name": "Bob Hasegawa",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "26176",
+          "member_name": "Mike Chapman",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "12002",
+          "member_name": "Jamie Pedersen",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17294",
+          "member_name": "Annette Cleveland",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "14205",
+          "member_name": "Tina Orwall",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29548",
+          "member_name": "Liz Lovelett",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "3476",
+          "member_name": "John Lovick",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "15706",
+          "member_name": "Marcus Riccelli",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "27975",
+          "member_name": "Javier Valdez",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "29090",
+          "member_name": "Claire Wilson",
+          "party": "D",
+          "title": "Member",
+          "source": "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf"
+        },
+        {
+          "member_id": "17289",
+          "member_name": "John Braun",
+          "party": "R",
+          "title": "Ranking Member",
+          "source": "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session"
+        }
+      ]
+    },
+    {
+      "name": "Agriculture & Natural Resources",
+      "chamber": "House",
+      "slug": "agriculture-natural-resources-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "20893",
+          "member_name": "Adison Richards",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "34240",
+          "member_name": "Adam Bernbaum",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36558",
+          "member_name": "Diana Perez",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Appropriations",
+      "chamber": "House",
+      "slug": "appropriations-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "26178",
+          "member_name": "Nicole Macri",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "18264",
+          "member_name": "Mia Gregerson",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Business & Economic Development",
+      "chamber": "House",
+      "slug": "business-economic-development-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "34028",
+          "member_name": "Julio Cortes",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "26168",
+          "member_name": "Shelley Kloba",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36557",
+          "member_name": "Stacy Willoughby",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Capital Budget",
+      "chamber": "House",
+      "slug": "capital-budget-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "29092",
+          "member_name": "Lisa Callan",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31542",
+          "member_name": "Mary Fosse",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36548",
+          "member_name": "Vanessa Kritzer",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Civil Rights & Judiciary",
+      "chamber": "House",
+      "slug": "civil-rights-judiciary-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "31530",
+          "member_name": "Jamila Taylor",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "35655",
+          "member_name": "Osman Salahuddin",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "32731",
+          "member_name": "Chelsea Dimas",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Community Safety",
+      "chamber": "House",
+      "slug": "community-safety-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "11999",
+          "member_name": "Roger Goodman",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "29104",
+          "member_name": "Lauren Davis",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "34030",
+          "member_name": "Darya Farivar",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31527",
+          "member_name": "Tarra Simmons",
+          "party": "D",
+          "title": "Member",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/14/rep-tarra-simmons-announces-committee-assignments-for-2027-legislative-session/"
+        }
+      ]
+    },
+    {
+      "name": "Early Learning & Human Services",
+      "chamber": "House",
+      "slug": "early-learning-human-services-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "17227",
+          "member_name": "Steve Bergquist",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36545",
+          "member_name": "Renee Hernandez Greenfield",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36547",
+          "member_name": "Randi Knott",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Education",
+      "chamber": "House",
+      "slug": "education-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "17279",
+          "member_name": "Monica Jurado Stonier",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36559",
+          "member_name": "David Berg",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36549",
+          "member_name": "Kaylee Kuehn",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Environment & Energy",
+      "chamber": "House",
+      "slug": "environment-energy-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "26175",
+          "member_name": "Beth Doglio",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36544",
+          "member_name": "Kim Harless Felix",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "35736",
+          "member_name": "Janice Zahn",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Finance",
+      "chamber": "House",
+      "slug": "finance-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "31534",
+          "member_name": "April Berg",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "35415",
+          "member_name": "Lisa Parshley",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36553",
+          "member_name": "Jaelynn Scott",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Health Care & Wellness",
+      "chamber": "House",
+      "slug": "health-care-wellness-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "31529",
+          "member_name": "Dan Bronoske",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36540",
+          "member_name": "Ben Christly",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31533",
+          "member_name": "Alicia Rule",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31527",
+          "member_name": "Tarra Simmons",
+          "party": "D",
+          "title": "Member",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/14/rep-tarra-simmons-announces-committee-assignments-for-2027-legislative-session/"
+        }
+      ]
+    },
+    {
+      "name": "Labor & Workplace Standards",
+      "chamber": "House",
+      "slug": "labor-workplace-standards-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "18546",
+          "member_name": "Lillian Ortiz-Self",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36550",
+          "member_name": "Deken Letinich",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "35430",
+          "member_name": "Shaun Scott",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31527",
+          "member_name": "Tarra Simmons",
+          "party": "D",
+          "title": "Member",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/14/rep-tarra-simmons-announces-committee-assignments-for-2027-legislative-session/"
+        }
+      ]
+    },
+    {
+      "name": "Local Government & Housing",
+      "chamber": "House",
+      "slug": "local-government-housing-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "29877",
+          "member_name": "Davina Duerr",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36543",
+          "member_name": "Jessica Forsythe",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36555",
+          "member_name": "Kelabe Tewolde",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Postsecondary Education & Workforce",
+      "chamber": "House",
+      "slug": "postsecondary-education-workforce-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "29095",
+          "member_name": "Dave Paul",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36561",
+          "member_name": "Krista Perez",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "34037",
+          "member_name": "Joe Timmons",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Rules",
+      "chamber": "House",
+      "slug": "rules-house",
+      "is_rules": true,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "15817",
+          "member_name": "Laurie Jinkins",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "31527",
+          "member_name": "Tarra Simmons",
+          "party": "D",
+          "title": "Member",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/14/rep-tarra-simmons-announces-committee-assignments-for-2027-legislative-session/"
+        }
+      ]
+    },
+    {
+      "name": "State, Tribal & Veterans Affairs",
+      "chamber": "House",
+      "slug": "state-tribal-veterans-affairs-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "29102",
+          "member_name": "Mari Leavitt",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36556",
+          "member_name": "Patrick Stickney",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Tenant & Consumer Protection",
+      "chamber": "House",
+      "slug": "tenant-consumer-protection-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "20755",
+          "member_name": "Strom Peterson",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "35429",
+          "member_name": "Natasha Hill",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "36562",
+          "member_name": "Danica Noble",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    },
+    {
+      "name": "Transportation",
+      "chamber": "House",
+      "slug": "transportation-house",
+      "is_rules": false,
+      "status": "announced",
+      "complete": false,
+      "members": [
+        {
+          "member_id": "17241",
+          "member_name": "Jake Fey",
+          "party": "D",
+          "title": "Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "33818",
+          "member_name": "Brandy Donaghy",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "27391",
+          "member_name": "Zach Hall",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        },
+        {
+          "member_id": "34033",
+          "member_name": "Julia Reed",
+          "party": "D",
+          "title": "Vice Chair",
+          "source": "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28"
+        }
+      ]
+    }
+  ],
+  "committeeSources": [
+    "https://senatedemocrats.wa.gov/wp-content/uploads/2026/11/StandingCommitteeMembership2027.pdf",
+    "https://housedemocrats.wa.gov/blog/2026/12/07/house-democrats-name-committee-leadership-for-2027-28",
+    "https://src.wastateleg.org/blog/blog/senate-republicans-announce-committee-leaders-for-2027-legislative-session",
+    "https://housedemocrats.wa.gov/blog/2026/12/14/rep-tarra-simmons-announces-committee-assignments-for-2027-legislative-session/"
+  ],
+  "committeeNotice": "Announced standing committee assignments checked December 16, 2026. These caucus publications are partial lists; Senate assignments await the January 11 vote. Unannounced memberships are not inferred from the prior session.",
+  "committeeVerified": "2026-12-16"
+}
