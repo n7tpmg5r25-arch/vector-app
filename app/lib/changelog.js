@@ -27,14 +27,14 @@
 export const CHANGELOG = [
   {
     version: '5.78.0',
-    date: '2026-12-05',
+    date: '2026-12-20',
     phase: 'beta',
     highlights: [
-      'The app and legislative importer now switch to the same session when prefiling opens.',
-      'Prefiled bills now come from the Legislature’s prefiling feed. Committee calendars refresh even before the first bill appears.',
-      'Data checks flag failed or stale imports without mistaking daily score snapshots for new legislative updates.',
-      'Search results refresh when you change legislative sessions.',
-      'Scheduled hearings use the refreshed committee calendar, respect your filters, and show a retry message when data cannot load.',
+      '147 incoming legislators and 32 announced standing committees are ready for 2027–2028, including members with no bills yet. Published committee assignments are labeled partial; past records remain available.',
+      'The personal Mac app runs locally, keeps your saved work, and reads live legislative updates online.',
+      'Prefiling, session clocks, search, and hearings now follow the selected session. Legislative action dates keep the correct day, and calendar exports use the latest meeting records.',
+      'The refresh indicator follows actual legislative imports and updates while the app is open. Failed or stale imports are flagged separately from daily score snapshots.',
+      'Bill lists omit confirmed test placeholders, sponsor badges use the correct majority status, and AI summaries with clear prefiling-status contradictions are hidden with an explanation.',
     ],
   },
   {
